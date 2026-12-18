@@ -10,9 +10,10 @@ public sealed class AccountTransaction : Entity<Guid>
     public DateTime OccurredOn { get; }
     public Guid? ReversesTransactionId { get; }
     public string? Reason { get; }
+    public long PostingSequence { get; }
 
     internal AccountTransaction(Guid id, decimal amount, decimal balanceAfter, AccountTransactionType type,
-        DateTime occurredOn, Guid? reversesTransactionId, string? reason) : base(id)
+        DateTime occurredOn, long postingSequence, Guid? reversesTransactionId, string? reason) : base(id)
     {
         Amount = amount;
         BalanceAfter = balanceAfter;
@@ -20,5 +21,6 @@ public sealed class AccountTransaction : Entity<Guid>
         OccurredOn = occurredOn;
         ReversesTransactionId = reversesTransactionId;
         Reason = reason;
+        PostingSequence = postingSequence;
     }
 }

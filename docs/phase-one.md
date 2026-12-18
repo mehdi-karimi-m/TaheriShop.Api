@@ -23,28 +23,25 @@
 
 The public storefront and rendering strategy will be reviewed before the online-sales release. Unresolved policies below must be agreed before their dependent implementation begins.
 
-## Current slice: account transaction domain
+## Completed foundations
 
-`Account` keeps its starting balance and an append-only collection of newly posted entries. Positive amounts increase the customer's credit/reduce debt; negative amounts increase debt, matching the existing deposit behavior. All amounts are rials.
+- Account domain entries, balance snapshots and append-only reversal behavior.
+- Identity sign-in, optional SMS/TOTP, CAPTCHA and customizable staff permissions.
+- Persian React authentication and security administration panels.
+- [Customer management, SQL Server account persistence and staff/customer statements](customer-accounts.md).
 
-Each posting requires a non-empty transaction ID and caller-supplied timestamp. Reusing an ID in the same account is rejected without changing its state. Entries preserve the balance immediately after posting. Entry order is posting order; the supplied timestamp does not reorder history.
+Customer creation defaults to zero with an optional audited opening balance entered by SuperAdmin. New monetary input is integer rials; legacy precision is reviewed separately during migration. Customer deactivation blocks sign-in without deleting financial history. SMS-protected mobile changes require disabling SMS enrollment first.
 
-Reversal appends an opposite entry linked to the original and requires a reason. The original amount and balance snapshot stay intact. A transaction can be reversed once; reversal entries themselves cannot be reversed. A replacement is a new transaction. The application/persistence slice must make reversal plus replacement atomic before offering correction through an API.
-
-An opening balance is an explicit starting point, not a reconstruction of imported history. This does not yet implement historical migration or decide how imported discrepancies are represented in the final ledger.
-
-`Deposit` now requires a transaction ID and timestamp. There are no production API consumers in this repository; unit-test callers are updated. `AccountTransactionPosted` carries the resulting balance for application integration.
-
-This slice has no HTTP endpoints, EF mapping or database migrations. Cross-request deduplication, concurrency, operator audit identity and correction atomicity must be enforced in the application and database layers before deployment.
+The current account read model preserves posting order and original balance snapshots. Financial posting workflows remain separate slices. Imported discrepancies are not reconstructed or repaired automatically.
 
 ## Questions for subsequent slices
 
-- Administrative and customer sign-in method and the treatment of existing Membership credentials.
+- The treatment of existing Membership credentials during the legacy migration.
 - Whether installment schedules include interest, fees, grace periods or overdue penalties.
 - Partial installment payments, excess payments and allocation order across multiple debts.
 - Whether backdated entries affect only reports or require a controlled financial-period workflow.
 - Actor identity, approval permissions and any closing of financial periods.
-- React tooling, design direction and deployment environment.
+- Production deployment environment and public storefront rendering strategy.
 
 ## Validation and data handling
 

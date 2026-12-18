@@ -6,6 +6,8 @@ The original TaheriShop application was built with ASP.NET Web Forms and Microso
 
 Authentication API setup, CAPTCHA, two-factor authentication and administrator permissions are documented in [docs/authentication.md](docs/authentication.md). The Persian React panels and local build instructions are documented in [docs/react-panel.md](docs/react-panel.md).
 
+Customer management and financial statements are documented in [docs/customer-accounts.md](docs/customer-accounts.md).
+
 ## 🚧 Project Status
 
 **Early Development**

@@ -798,6 +798,9 @@ export function SecurityAdmin() {
   );
 }
 const auditLabels: Record<string, string> = {
+  CustomerCreated: "ایجاد مشتری و حساب مالی",
+  CustomerProfileChanged: "ویرایش مشخصات مشتری",
+  CustomerStatusChanged: "تغییر وضعیت فعالیت مشتری",
   CaptchaProviderChanged: "تغییر روش بررسی امنیت",
   GlobalTwoFactorSuspensionChanged: "تغییر اجرای دومرحله‌ای عمومی",
   TwoFactorSuspensionChanged: "تغییر اجرای دومرحله‌ای کاربر",

@@ -90,6 +90,8 @@ public static class IdentityServiceCollectionExtensions
             .Validate(options => options.ChallengeLifetimeMinutes > 0 && options.MaximumChallengeAttempts > 0 && options.SmsCooldownSeconds >= 0,
                 "Challenge lifetime and attempt limit must be positive; SMS cooldown cannot be negative.").ValidateOnStart();
         services.AddScoped<ChallengeService>();
+        services.AddScoped<Customers.CustomerProvisioner>();
+        services.AddScoped<Customers.CustomerQueries>();
         services.AddOptions<CaptchaOptions>().Bind(configuration.GetSection("Captcha"))
             .Validate(options => options.Provider is CaptchaService.GoogleProvider or CaptchaService.InternalProvider,
                 "Captcha:Provider must be GoogleRecaptcha or InternalImage.")

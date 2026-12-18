@@ -71,6 +71,9 @@ public sealed class AuthenticationFactory : WebApplicationFactory<Program>
         AdminId = await AddUser(users, "admin", UserRoles.SuperAdmin, "09120000001");
         OperatorId = await AddUser(users, "operator", UserRoles.Operator, "09120000002");
         CustomerId = await AddUser(users, "customer", UserRoles.Customer, "09120000003");
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await scope.ServiceProvider.GetRequiredService<TaheriShop.Infrastructure.Identity.Customers.CustomerProvisioner>().CreateAsync(CustomerId, AdminId);
+        await transaction.CommitAsync();
     }
 
     public HttpClient NewClient() => CreateClient(new WebApplicationFactoryClientOptions

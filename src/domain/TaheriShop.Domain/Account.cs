@@ -16,18 +16,35 @@ public class Account : AggregateRoot<long>
     public IReadOnlyCollection<AccountTransaction> Transactions =>
         _transactionsView ??= _transactions.AsReadOnly();
 
-    public Account(int accountId, int customerId)
+    private Account() { }
+
+    public Account(long accountId, long customerId)
         : base(accountId)
     {
         CustomerId = customerId;
         AddDomainEvent(new AccountCreated(Id, CustomerId));
     }
 
-    public Account(int accountId, int customerId, decimal balance)
+    public Account(long accountId, long customerId, decimal balance)
         : this(accountId, customerId)
     {
         OpeningBalance = balance;
         Balance = balance;
+    }
+
+    // Database-generated identities are available only after saving a new aggregate.
+    // Preserve event IDs/timestamps while resolving any provisional aggregate IDs.
+    public void ResolveGeneratedIdentityEvents()
+    {
+        if (Id <= 0) throw new InvalidOperationException("An account identity must be assigned first.");
+        var events = DomainEvents.Select(domainEvent => domainEvent switch
+        {
+            AccountCreated created when created.AccountId == 0 => created with { AccountId = Id },
+            AccountTransactionPosted posted when posted.AccountId == 0 => posted with { AccountId = Id },
+            _ => domainEvent
+        }).ToArray();
+        ClearDomainEvents();
+        foreach (var domainEvent in events) AddDomainEvent(domainEvent);
     }
 
     public void Deposit(decimal depositAmount, Guid transactionId, DateTime occurredOn)
@@ -80,7 +97,7 @@ public class Account : AggregateRoot<long>
         }
 
         var balanceAfter = Balance + amount;
-        var transaction = new AccountTransaction(transactionId, amount, balanceAfter, type, occurredOn,
+        var transaction = new AccountTransaction(transactionId, amount, balanceAfter, type, occurredOn, _transactions.Count + 1L,
             reversesTransactionId, reason);
 
         _transactions.Add(transaction);
