@@ -70,3 +70,7 @@ consumer-visible behavior changes.
 
 Never commit secrets, certificates, connection strings, or local environment files. Use ignored
 `appsettings.*.local.json` overrides or .NET user secrets.
+
+## Date and Time Conventions
+
+All human-facing date inputs must use the shared `PersianDatePicker`; enable `withTime` for datetime input. Display through the shared Persian formatter. The business timezone is `Asia/Tehran`, independent of the device timezone. Convert inputs to Gregorian UTC before API requests, including search boundaries. Keep SQL/API timestamps Gregorian UTC, preserve existing data, and reuse the EF UTC kind converter. Do not add native Gregorian `date`/`datetime-local` inputs. See `docs/persian-dates.md` for conversion and testing rules.

@@ -1,3 +1,4 @@
+import { formatPersianDateTime as date } from "./persianDate";
 import {
   useId,
   useState,
@@ -143,13 +144,7 @@ export const permissionLabels: Record<string, string> = {
   "installments.manage": "مدیریت اقساط",
   "transactions.correct": "ثبت اصلاحیه حساب",
 };
-export const date = (value: string | null | undefined) =>
-  value
-    ? new Date(value).toLocaleString("fa-IR", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      })
-    : "تعیین نشده";
+export { formatPersianDateTime as date } from "./persianDate";
 export function suspensionLabel(until: string | null, indefinitely: boolean) {
   return indefinitely
     ? "تعلیق تا فعال‌سازی دستی"

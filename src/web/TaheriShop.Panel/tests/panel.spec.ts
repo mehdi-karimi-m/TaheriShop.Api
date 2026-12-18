@@ -329,8 +329,8 @@ test("global suspension supports timed, manual and resume modes with explicit UT
     .last();
   await section.getByLabel("نوع تغییر").selectOption("timed");
   await section
-    .getByLabel("زمان پایان به وقت دستگاه شما (تاریخ میلادی)")
-    .fill("2099-12-18T12:00");
+    .getByLabel("زمان پایان (شمسی، به وقت تهران)", { exact: true })
+    .fill("۱۴۷۸/۰۹/۲۸ ۱۲:۰۰");
   await proof(section);
   await section.getByRole("button", { name: "ثبت تعلیق" }).click();
   await expect(section.getByRole("status")).toContainText("ذخیره شد");
@@ -481,4 +481,50 @@ test("visual review captures desktop login and administrator profile", async ({
     fullPage: true,
     animations: "disabled",
   });
+});
+
+test("Persian datetime calendar keeps year editing focus and submits the selected Tehran time", async ({
+  page,
+}) => {
+  const { calls } = await mock(page, "SuperAdmin");
+  await page.goto("admin/security");
+  const section = page
+    .locator("section")
+    .filter({
+      has: page.getByRole("heading", {
+        name: "اجرای ورود دومرحله‌ای همه کاربران",
+      }),
+    })
+    .last();
+  await section
+    .getByRole("button", {
+      name: "باز کردن تقویم زمان پایان (شمسی، به وقت تهران)",
+      exact: true,
+    })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "تقویم شمسی زمان پایان (شمسی، به وقت تهران)",
+    exact: true,
+  });
+  await dialog.getByLabel("ماه شمسی", { exact: true }).selectOption("1");
+  const year = dialog.getByLabel("سال شمسی", { exact: true });
+  await year.fill("۱۴۷۸");
+  await expect(year).toBeFocused();
+  await dialog
+    .getByRole("button", { name: "روز ۱ فروردین ۱۴۷۸", exact: true })
+    .click();
+  await dialog.getByLabel("ساعت به وقت تهران", { exact: true }).fill("۱۴:۳۰");
+  await dialog
+    .getByRole("button", { name: "تأیید تاریخ", exact: true })
+    .click();
+  await expect(
+    section.getByLabel("زمان پایان (شمسی، به وقت تهران)", { exact: true }),
+  ).toHaveValue("۱۴۷۸/۰۱/۰۱ ۱۴:۳۰");
+  await proof(section);
+  await section.getByRole("button", { name: "ثبت تعلیق", exact: true }).click();
+  await expect(section.getByRole("status")).toContainText("ذخیره شد");
+  const call = calls.find(
+    (c) => c.path === "/admin/security/two-factor-suspension",
+  )!;
+  expect(call.body.untilUtc).toMatch(/^2099-03-\d\dT11:00:00.000Z$/);
 });

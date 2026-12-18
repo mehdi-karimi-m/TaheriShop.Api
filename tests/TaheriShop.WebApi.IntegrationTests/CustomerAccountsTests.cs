@@ -252,6 +252,32 @@ public sealed class CustomerAccountsTests
         Assert.Equal(0, saved.Balance);
     }
 
+    [Fact]
+    public async Task PersistedUtcDatesRetainUtcKindAndJsonZoneWithoutRewritingValues()
+    {
+        using var factory = await Factory();
+        var instant = new DateTime(2026, 12, 18, 22, 0, 0, DateTimeKind.Utc);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IdentityDataContext>();
+            db.SecurityAudit.Add(new SecurityAuditEntry { ActorId = factory.AdminId, Action = "SyntheticTimestamp", Details = "{}", CreatedAtUtc = instant });
+            var settings = await db.SecuritySettings.SingleAsync(); settings.TwoFactorSuspendedUntilUtc = instant;
+            await db.SaveChangesAsync();
+        }
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IdentityDataContext>();
+            var audit = await db.SecurityAudit.SingleAsync(entry => entry.Action == "SyntheticTimestamp");
+            Assert.Equal(DateTimeKind.Utc, audit.CreatedAtUtc.Kind); Assert.Equal(instant.Ticks, audit.CreatedAtUtc.Ticks);
+        }
+        using var admin = await Login(factory, "admin");
+        var records = await Json(await admin.GetAsync("/api/admin/security/audit"));
+        var record = records.EnumerateArray().Single(entry => entry.GetProperty("action").GetString() == "SyntheticTimestamp");
+        Assert.Equal("2026-12-18T22:00:00Z", record.GetProperty("createdAtUtc").GetString());
+        var state = await Json(await admin.GetAsync("/api/admin/security"));
+        Assert.Equal("2026-12-18T22:00:00Z", state.GetProperty("twoFactorSuspendedUntilUtc").GetString());
+    }
+
     private static TaheriShop.Application.Contract.Customers.CreateCustomerRequest NewCustomer(string opening) => new("new-customer", AuthenticationFactory.Password,
         new() { FirstName = "Synthetic", LastName = "Customer", MobileNumber = "09120000009" }, opening, "Synthetic opening balance");
     private static async Task<long> CustomerId(AuthenticationFactory factory)

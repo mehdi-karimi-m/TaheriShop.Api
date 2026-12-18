@@ -31,7 +31,7 @@ Customer-role users can read `/api/my/account` and `/api/my/statement`. Their cu
 
 All mutations require the established CSRF protocol. All customer responses are no-store. Financial values and long financial IDs are serialized as strings to prevent JavaScript floating-point truncation.
 
-Statement query options are `page`, optional UTC `fromUtc` (inclusive) and `untilUtc` (exclusive). The UI's end date includes that entire local day and sends the following local midnight as a UTC exclusive boundary. Dates are displayed using the Persian calendar; native date inputs explicitly state their Gregorian calendar.
+Statement query options are `page`, optional UTC `fromUtc` (inclusive) and `untilUtc` (exclusive). The UI accepts Persian dates using the shared calendar picker or typed Persian/Arabic/Latin digits. It converts the start of the selected Tehran day to the inclusive UTC boundary and the start of the following Tehran day to the exclusive end boundary, including historical DST changes. Display uses the Persian calendar in Asia/Tehran, independently of the browser timezone. SQL storage remains Gregorian UTC; no existing records are rewritten. See [Persian date handling](persian-dates.md).
 
 Statements preserve posting sequence, even if a later-posted entry has an earlier occurrence date. Original `BalanceAfter` snapshots and reversal links remain visible. Date filters never recompute historical snapshots or the current balance. Filtered credit/debit totals cover all matching pages, not only the 50 displayed rows. Opening balance is a distinct starting amount, not a fabricated transaction. Statement reads use a serializable transaction for a consistent balance/history snapshot.
 
