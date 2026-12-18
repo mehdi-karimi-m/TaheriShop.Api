@@ -1,0 +1,19 @@
+@model TaheriShop.WebApi.Models.PublicCatalog
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] | طاهری‌شاپ</title>
+    <meta name="description" content="@ViewData["Description"]" />
+    <link rel="canonical" href="@(Model.BaseUrl + ViewData["Canonical"])" />
+    @if (ViewData["NoIndex"] is true) { <meta name="robots" content="noindex,follow" /> }
+    <link rel="stylesheet" href="/catalog.css" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+    <header class="store-header"><a class="brand" href="/products"><span>ط</span><strong>طاهری‌شاپ<small>عطرِ یک آشنایی قدیمی</small></strong></a><a class="button secondary" href="/panel/">ورود به حساب کاربری</a></header>
+    <main class="store-main">@RenderBody()</main>
+    <footer class="store-footer">فروشگاه عطر و ادکلن طاهری <span>همراه خوش‌حساب شما</span></footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

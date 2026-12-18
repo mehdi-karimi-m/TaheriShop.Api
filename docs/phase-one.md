@@ -21,7 +21,7 @@
 5. React administration and customer SPAs, including account statements.
 6. Repeatable migration, reconciliation reports, staging acceptance and cutover rehearsal.
 
-The public storefront and rendering strategy will be reviewed before the online-sales release. Unresolved policies below must be agreed before their dependent implementation begins.
+The public cash-price catalog uses ASP.NET Core Razor; administration and customer panels remain React SPAs. Online checkout remains a later release. Unresolved policies below must be agreed before their dependent implementation begins.
 
 ## Completed foundations
 
@@ -29,6 +29,7 @@ The public storefront and rendering strategy will be reviewed before the online-
 - Identity sign-in, optional SMS/TOTP, CAPTCHA and customizable staff permissions.
 - Persian React authentication and security administration panels.
 - [Customer management, SQL Server account persistence and staff/customer statements](customer-accounts.md).
+- [Product/category administration, public Razor catalog and private installment quotations](product-catalog.md).
 
 Customer creation defaults to zero with an optional audited opening balance entered by SuperAdmin. New monetary input is integer rials; legacy precision is reviewed separately during migration. Customer deactivation blocks sign-in without deleting financial history. SMS-protected mobile changes require disabling SMS enrollment first.
 
@@ -37,11 +38,11 @@ The current account read model preserves posting order and original balance snap
 ## Questions for subsequent slices
 
 - The treatment of existing Membership credentials during the legacy migration.
-- Whether installment schedules include interest, fees, grace periods or overdue penalties.
+- Due-date generation, grace periods and overdue penalties. Price increases are agreed in [product catalog rules](product-catalog.md); generating schedules remains a separate slice.
 - Partial installment payments, excess payments and allocation order across multiple debts.
 - Whether backdated entries affect only reports or require a controlled financial-period workflow.
 - Actor identity, approval permissions and any closing of financial periods.
-- Production deployment environment and public storefront rendering strategy.
+- Production deployment environment, persistent image storage and cutover SEO/legacy URL mapping.
 
 ## Validation and data handling
 

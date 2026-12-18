@@ -10,7 +10,8 @@ using TaheriShop.WebApi;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
-builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()))
+    .AddJsonOptions(options => options.JsonSerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString);
 builder.Services.AddTaheriIdentity(builder.Configuration);
 var protection = builder.Services.AddDataProtection().SetApplicationName("TaheriShop");
 if (builder.Configuration["DataProtection:KeyRingPath"] is { Length: > 0 } keyRing)

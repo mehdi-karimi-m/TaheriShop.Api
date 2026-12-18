@@ -11,6 +11,7 @@ import {
 } from "react-router-dom";
 import {
   ClipboardList,
+  Package,
   Home,
   LogOut,
   Menu,
@@ -38,6 +39,12 @@ import {
   CustomerDetail,
   MyStatement,
 } from "./pages/Customers";
+import {
+  Products,
+  ProductEditor,
+  Categories,
+  CatalogPricing,
+} from "./pages/Catalog";
 function Protected({ admin = false }: { admin?: boolean }) {
   const { user } = useSession();
   if (!user) return <Navigate to="/login" replace />;
@@ -159,6 +166,26 @@ function Layout() {
               وضعیت حساب من
             </NavLink>
           )}
+          {(user!.permissions.includes("products.view") ||
+            user!.permissions.includes("products.create") ||
+            user!.permissions.includes("categories.manage") ||
+            user!.permissions.includes("pricing.manage")) && (
+            <NavLink
+              to={
+                user!.permissions.includes("products.view")
+                  ? "/catalog/products"
+                  : user!.permissions.includes("products.create")
+                    ? "/catalog/products/new"
+                    : user!.permissions.includes("categories.manage")
+                      ? "/catalog/categories"
+                      : "/catalog/pricing"
+              }
+            >
+              <Package size={20} />
+              محصولات و قیمت‌گذاری
+            </NavLink>
+          )}
+          <a href="/products">مشاهده فروشگاه</a>
           <NavLink to="/security">
             <ShieldCheck size={20} />
             امنیت حساب
@@ -363,6 +390,14 @@ function ApplicationRoutes() {
         <Route element={<Layout />}>
           <Route path="/account" element={<Account />} />
           <Route path="/security" element={<Security />} />
+          <Route path="/catalog/products" element={<Products />} />
+          <Route path="/catalog/products/new" element={<ProductEditor />} />
+          <Route
+            path="/catalog/products/:productId"
+            element={<ProductEditor />}
+          />
+          <Route path="/catalog/categories" element={<Categories />} />
+          <Route path="/catalog/pricing" element={<CatalogPricing />} />
           <Route path="/customers" element={<Customers />} />
           <Route path="/customers/new" element={<NewCustomer />} />
           <Route path="/customers/:customerId" element={<CustomerDetail />} />

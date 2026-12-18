@@ -184,3 +184,6 @@ src/web/TaheriShop.Panel/.vite/
 # -----------------------------------------
 *.orig
 *.rej
+
+# Product image storage (back up separately from source)
+src/api/TaheriShop.WebApi/App_Data/
