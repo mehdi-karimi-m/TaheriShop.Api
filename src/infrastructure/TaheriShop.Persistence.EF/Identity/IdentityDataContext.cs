@@ -29,6 +29,12 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     public DbSet<CatalogPricingSettings> CatalogPricingSettings => Set<CatalogPricingSettings>();
     public DbSet<CustomerPriceOverride> CustomerPriceOverrides => Set<CustomerPriceOverride>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

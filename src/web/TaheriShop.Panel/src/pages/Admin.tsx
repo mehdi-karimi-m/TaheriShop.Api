@@ -1,3 +1,5 @@
+import { PersianDatePicker } from "../components/PersianDatePicker";
+import { formatAuditDetails, persianDateTimeUtc } from "../persianDate";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   ChevronLeft,
@@ -73,7 +75,8 @@ function Suspend({
     event.preventDefault();
     setError("");
     setSuccess("");
-    const parsed = end ? new Date(end) : null;
+    const converted = persianDateTimeUtc(end);
+    const parsed = converted ? new Date(converted) : null;
     if (
       mode === "timed" &&
       (!parsed || !Number.isFinite(parsed.getTime()) || parsed <= new Date())
@@ -124,13 +127,12 @@ function Suspend({
           </select>
         </label>
         {mode === "timed" && (
-          <Field
-            type="datetime-local"
-            label="زمان پایان به وقت دستگاه شما (تاریخ میلادی)"
+          <PersianDatePicker
+            withTime
+            label="زمان پایان (شمسی، به وقت تهران)"
             value={end}
-            onChange={(event) => setEnd(event.target.value)}
+            onChange={setEnd}
             required
-            dir="ltr"
           />
         )}
         <AdminProof {...{ password, reason, setPassword, setReason }} />
@@ -916,7 +918,7 @@ function AuditDetails({ details }: { details: string }) {
       {reason && <p>دلیل: {reason}</p>}
       <details>
         <summary>مشاهده داده ثبت‌شده</summary>
-        <pre dir="ltr">{details}</pre>
+        <pre dir="ltr">{formatAuditDetails(details)}</pre>
       </details>
     </>
   );

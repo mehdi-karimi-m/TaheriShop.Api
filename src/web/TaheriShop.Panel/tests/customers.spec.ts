@@ -222,8 +222,10 @@ test("date filter uses UTC boundaries while keeping server balance snapshots", a
   const calls = await fixture(page);
   await page.goto("customers/42");
   await expect(page.locator(".statement-section tbody tr")).toHaveCount(2);
-  await page.getByLabel("از تاریخ (میلادی)").fill("2026-12-17");
-  await page.getByLabel("تا تاریخ (میلادی، شامل این روز)").fill("2026-12-18");
+  await page.getByLabel("از تاریخ (شمسی)", { exact: true }).fill("۱۴۰۵/۰۹/۲۶");
+  await page
+    .getByLabel("تا تاریخ (شمسی، شامل این روز)", { exact: true })
+    .fill("۱۴۰۵/۰۹/۲۷");
   await page.getByRole("button", { name: "اعمال بازه" }).click();
   await expect
     .poll(
@@ -281,4 +283,121 @@ test("mobile customer list and every table cell remain RTL and right-aligned", a
     fullPage: true,
     animations: "disabled",
   });
+});
+
+test("calendar selects a Persian day, supports keyboard navigation and preserves focus", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.goto("customers/42");
+  const input = page.getByLabel("از تاریخ (شمسی)", { exact: true });
+  await input.fill("۱۴۰۳/۱۲/۲۹");
+  await page
+    .getByRole("button", {
+      name: "باز کردن تقویم از تاریخ (شمسی)",
+      exact: true,
+    })
+    .click();
+  const calendar = page.getByRole("dialog", {
+    name: "تقویم شمسی از تاریخ (شمسی)",
+    exact: true,
+  });
+  await expect(calendar).toBeVisible();
+  await expect(
+    calendar.getByRole("button", { name: "روز ۲۹ اسفند ۱۴۰۳", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(
+    calendar.getByRole("button", { name: "روز ۳۰ اسفند ۱۴۰۳", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(
+    calendar.getByRole("button", { name: "روز ۱ فروردین ۱۴۰۴", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(input).toHaveValue("۱۴۰۴/۰۱/۰۱");
+  await expect(calendar).not.toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "باز کردن تقویم از تاریخ (شمسی)",
+      exact: true,
+    }),
+  ).toBeFocused();
+});
+test("invalid non-leap Esfand cannot issue a search request", async ({
+  page,
+}) => {
+  const calls = await fixture(page);
+  await page.goto("customers/42");
+  await expect(page.locator(".statement-section tbody tr")).toHaveCount(2);
+  const before = calls.filter((c) => c.path.endsWith("/statement")).length;
+  const input = page.getByLabel("از تاریخ (شمسی)", { exact: true });
+  await input.fill("۱۴۰۴/۱۲/۳۰");
+  await page.getByRole("button", { name: "اعمال بازه" }).click();
+  expect(
+    await input.evaluate((element: HTMLInputElement) =>
+      element.checkValidity(),
+    ),
+  ).toBeFalsy();
+  expect(calls.filter((c) => c.path.endsWith("/statement")).length).toBe(
+    before,
+  );
+});
+for (const timezoneId of ["America/Los_Angeles", "Asia/Tokyo"]) {
+  test(`Tehran search boundaries do not follow the device timezone ${timezoneId}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ timezoneId });
+    const page = await context.newPage();
+    const calls = await fixture(page);
+    await page.goto("http://127.0.0.1:5173/panel/customers/42");
+    await page
+      .getByLabel("از تاریخ (شمسی)", { exact: true })
+      .fill("۱۴۰۵/۰۹/۲۷");
+    await page
+      .getByLabel("تا تاریخ (شمسی، شامل این روز)", { exact: true })
+      .fill("۱۴۰۵/۰۹/۲۷");
+    await page.getByRole("button", { name: "اعمال بازه" }).click();
+    await expect
+      .poll(
+        () =>
+          calls.filter(
+            (c) => c.path.endsWith("/statement") && c.query.includes("fromUtc"),
+          ).length,
+      )
+      .toBeGreaterThan(0);
+    const params = new URLSearchParams(
+      calls.filter((c) => c.path.endsWith("/statement")).at(-1)!.query,
+    );
+    expect(params.get("fromUtc")).toBe("2026-12-17T20:30:00.000Z");
+    expect(params.get("untilUtc")).toBe("2026-12-18T20:30:00.000Z");
+    await context.close();
+  });
+}
+test("mobile Persian calendar fits the viewport and Escape closes it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page);
+  await page.goto("customers/42");
+  await page
+    .getByRole("button", {
+      name: "باز کردن تقویم از تاریخ (شمسی)",
+      exact: true,
+    })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "تقویم شمسی از تاریخ (شمسی)",
+    exact: true,
+  });
+  await expect(dialog).toBeVisible();
+  const bounds = await dialog.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+  await page.screenshot({
+    path: "test-results/persian-calendar-mobile.png",
+    fullPage: true,
+  });
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
 });

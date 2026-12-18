@@ -1643,3 +1643,129 @@ pre {
     flex-wrap: wrap;
   }
 }
+
+.persian-date-field {
+  position: relative;
+  min-width: 0;
+}
+.persian-date-input {
+  display: flex;
+  align-items: center;
+  background: white;
+  border: 1px solid #d5ddc8;
+  border-radius: 9px;
+}
+.persian-date-input input:not([type="checkbox"]) {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+.persian-date-input:focus-within {
+  outline: 2px solid #aebd8d;
+  outline-offset: 2px;
+}
+.persian-date-input .icon-button {
+  flex-shrink: 0;
+  margin-left: 5px;
+}
+.persian-calendar {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  width: 320px;
+  max-width: calc(100vw - 48px);
+  background: #fff;
+  border: 1px solid #d5ddc8;
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 12px 40px #26312124;
+  color: #263121;
+}
+.calendar-heading,
+.calendar-controls,
+.calendar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.calendar-controls select {
+  flex: 1;
+  min-width: 0;
+  padding: 7px;
+}
+.calendar-controls input:not([type="checkbox"]) {
+  width: 68px;
+  min-width: 0;
+  padding: 7px;
+  text-align: center;
+}
+.calendar-month {
+  margin: 8px 0;
+  font-size: 13px;
+  text-align: center;
+  color: #7c876e;
+}
+.calendar-weekdays,
+.calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.calendar-weekdays span {
+  text-align: center;
+  color: #7c876e;
+  font-size: 12px;
+  padding: 5px 0;
+}
+.calendar-week [role="gridcell"] {
+  min-width: 0;
+}
+.calendar-days button {
+  border: 0;
+  width: 100%;
+  min-height: 36px;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px;
+}
+.calendar-days button:hover,
+.calendar-days button:focus-visible {
+  background: #e8eddd;
+  outline: 2px solid #7d915d;
+}
+.calendar-days button.today {
+  box-shadow: inset 0 0 0 1px #8f9e70;
+}
+.calendar-days button.selected {
+  background: #465b32;
+  color: #fff;
+}
+.calendar-time {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.calendar-time input:not([type="checkbox"]) {
+  width: 90px;
+  padding: 7px;
+  text-align: center;
+}
+.calendar-footer {
+  border-top: 1px solid #e1e6d9;
+  margin-top: 10px;
+  padding-top: 7px;
+  flex-wrap: wrap;
+}
+.calendar-footer button {
+  font-size: 12px;
+}

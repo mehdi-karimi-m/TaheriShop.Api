@@ -1,3 +1,5 @@
+import { PersianDatePicker } from "../components/PersianDatePicker";
+import { startOfPersianDayUtc } from "../persianDate";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { FileText, Plus, Search, Users, Wallet } from "lucide-react";
@@ -795,17 +797,19 @@ export function Statement({ endpoint }: { endpoint: string }) {
   }, [endpoint, page, filter, revision]);
   function apply(event: FormEvent) {
     event.preventDefault();
-    if (from && until && from > until) {
-      setError("تاریخ شروع باید پیش از تاریخ پایان باشد.");
+    const fromUtc = from ? startOfPersianDayUtc(from) : null;
+    const untilUtc = until ? startOfPersianDayUtc(until, true) : null;
+    if ((from && !fromUtc) || (until && !untilUtc)) {
+      setError("تاریخ شمسی معتبر وارد کنید.");
+      return;
+    }
+    if (fromUtc && untilUtc && fromUtc >= untilUtc) {
+      setError("تاریخ شروع باید پیش از تاریخ پایان یا برابر آن باشد.");
       return;
     }
     const params = new URLSearchParams();
-    if (from) params.set("fromUtc", new Date(`${from}T00:00:00`).toISOString());
-    if (until) {
-      const end = new Date(`${until}T00:00:00`);
-      end.setDate(end.getDate() + 1);
-      params.set("untilUtc", end.toISOString());
-    }
+    if (fromUtc) params.set("fromUtc", fromUtc);
+    if (untilUtc) params.set("untilUtc", untilUtc);
     setPage(1);
     setError("");
     setFilter(params.size ? "&" + params : "");
@@ -866,19 +870,15 @@ export function Statement({ endpoint }: { endpoint: string }) {
       )}
       <div className="card">
         <form className="statement-filters" onSubmit={apply}>
-          <Field
-            label="از تاریخ (میلادی)"
-            type="date"
+          <PersianDatePicker
+            label="از تاریخ (شمسی)"
             value={from}
-            onChange={(event) => setFrom(event.target.value)}
-            dir="ltr"
+            onChange={setFrom}
           />
-          <Field
-            label="تا تاریخ (میلادی، شامل این روز)"
-            type="date"
+          <PersianDatePicker
+            label="تا تاریخ (شمسی، شامل این روز)"
             value={until}
-            onChange={(event) => setUntil(event.target.value)}
-            dir="ltr"
+            onChange={setUntil}
           />
           <button className="secondary">اعمال بازه</button>
           <button

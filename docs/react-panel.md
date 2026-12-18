@@ -47,7 +47,7 @@ Open `https://127.0.0.1:5173/panel/` with a certificate valid for that address. 
 - Credentials, TOTP keys and recovery codes remain in component memory. No tokens or profiles are stored in browser localStorage/sessionStorage. Explicitly downloading recovery codes is the user's action.
 - Every mutation obtains a fresh antiforgery token and sends it with same-origin cookies. Google tokens are requested on submit and sent immediately for server verification.
 - Google script load/verification failure never changes the CAPTCHA provider or skips verification. The UI provides a recovery-code option when SMS is unavailable; password and CAPTCHA remain mandatory.
-- Security administration requires a password and reason. Timed suspension uses the device's displayed local date/time and serializes an explicit UTC timestamp. Resume and indefinite modes send the backend's distinct contracts.
+- Security administration requires a password and reason. Timed suspension uses the shared Persian date/time picker in Asia/Tehran and serializes the Gregorian UTC equivalent; the device timezone has no effect. Resume and indefinite modes send the backend's distinct contracts.
 - Google and Kavenegar secrets remain server settings. Only the public reCAPTCHA site key reaches the browser. The QR image is generated locally, without an external QR service.
 - Live verification requires configured Google v3 keys and a Kavenegar approved template. These providers are mocked in browser tests and must be checked with deployment credentials in staging.
 
