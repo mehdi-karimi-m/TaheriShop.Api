@@ -29,10 +29,12 @@ public sealed class AuthenticationFactory : WebApplicationFactory<Program>
     public Guid AdminId { get; private set; }
     public Guid CustomerId { get; private set; }
     public Guid OperatorId { get; private set; }
+    public string? StaticRoot { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        if (StaticRoot is not null) builder.UseWebRoot(StaticRoot);
         builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Captcha:Provider"] = "GoogleRecaptcha",

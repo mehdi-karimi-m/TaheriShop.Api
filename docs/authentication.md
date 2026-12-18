@@ -1,6 +1,6 @@
 # Authentication and permissions
 
-This branch implements the backend API and SQL Server Identity schema. React login, enrollment and administration screens are a separate step. Production and legacy Membership data are not connected or migrated by this implementation.
+The backend API and SQL Server Identity schema support the [React authentication panels](react-panel.md). Production and legacy Membership data are not connected or migrated by this implementation.
 
 ## Confirmed behavior
 
