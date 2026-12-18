@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TaheriShop.Application.Contract.Identity;
 using TaheriShop.Persistence.EF.Identity;
+using TaheriShop.Infrastructure.Identity.Customers;
 
 namespace TaheriShop.WebApi.Controllers;
 
@@ -14,7 +15,7 @@ namespace TaheriShop.WebApi.Controllers;
 [Route("api/admin/users")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class UserAdminController(IdentityDataContext db, UserManager<ApplicationUser> users,
-    RoleManager<IdentityRole<Guid>> roles, SignInManager<ApplicationUser> signIn, TimeProvider clock) : ControllerBase
+    RoleManager<IdentityRole<Guid>> roles, SignInManager<ApplicationUser> signIn, TimeProvider clock, CustomerProvisioner customers) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int page = 1, CancellationToken cancellationToken = default)
@@ -66,6 +67,7 @@ public sealed class UserAdminController(IdentityDataContext db, UserManager<Appl
         result = await users.AddToRoleAsync(user, request.Role);
         if (!result.Succeeded) return BadRequest(result.Errors);
         var actor = (await users.GetUserAsync(User))!;
+        if (request.Role == UserRoles.Customer) await customers.CreateAsync(user.Id, actor.Id, cancellationToken: cancellationToken);
         Audit(actor.Id, user.Id, "UserCreated", request.Role);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

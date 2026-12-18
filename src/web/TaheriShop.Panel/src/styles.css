@@ -1383,3 +1383,130 @@ pre {
     scroll-behavior: auto !important;
   }
 }
+
+.block {
+  display: block;
+}
+.tag.red {
+  color: #983d2f;
+  background: #fff0eb;
+}
+.customer-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) 1fr 1fr auto;
+  align-items: end;
+  gap: 0.9rem;
+  margin-bottom: 1.6rem;
+}
+.customer-filters .field,
+.statement-filters .field {
+  margin-bottom: 0;
+}
+.customer-filters button {
+  margin-bottom: 0;
+}
+.customer-profile {
+  margin-bottom: 2rem;
+}
+.statement-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin: 2rem 0 1rem;
+}
+.statement-heading h2 {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0;
+}
+.statement-heading > span {
+  font-size: 0.875rem;
+}
+.balance-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+.balance-cards .card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 1.2rem;
+}
+.balance-cards .card > span:first-child {
+  font-size: 0.8125rem;
+}
+.balance-cards strong {
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+.balance-cards strong small {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.debt-color {
+  color: #a34837;
+}
+.credit-color {
+  color: #4a6d32;
+}
+.statement-filters {
+  display: flex;
+  align-items: end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.ledger-note {
+  font-size: 0.8125rem;
+  color: #7d896e;
+  background: #f7f9f2;
+  border-radius: 6px;
+  padding: 0.8rem;
+}
+.statement-section td {
+  vertical-align: top;
+}
+.statement-section td small {
+  font-size: 0.75rem;
+}
+.opening-reason {
+  margin-top: 1.5rem;
+}
+@media (max-width: 1150px) {
+  .balance-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .customer-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 580px) {
+  .customer-filters {
+    grid-template-columns: 1fr;
+  }
+  .balance-cards {
+    gap: 0.7rem;
+  }
+  .balance-cards .card {
+    padding: 0.9rem;
+  }
+  .balance-cards strong {
+    font-size: 1.1rem;
+  }
+  .statement-filters {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .statement-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+  .pagination {
+    flex-wrap: wrap;
+  }
+}

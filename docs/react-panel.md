@@ -10,7 +10,7 @@ The Persian RTL React SPA lives in `src/web/TaheriShop.Panel` and is served belo
 - SuperAdmin user creation/listing, operator permission overrides, individual/global timed or indefinite suspension, CAPTCHA selection and audit history.
 - Responsive olive-green branding, local Persian font files, right-to-left layout, independently right-aligned table cells, and accessible form labels.
 
-Only SuperAdmin sees administration navigation; direct route guards are additional UI protection. API authorization remains the authority. Financial balances, invoices, products, profile editing and legacy migration are separate steps. No financial values are fabricated or shown as placeholders.
+Only SuperAdmin sees administration navigation; direct route guards are additional UI protection. API authorization remains the authority. Customer profile editing, account balances and financial statements are covered in [customer-accounts.md](customer-accounts.md). Invoice/product workflows and legacy migration remain separate steps. No financial values are fabricated.
 
 ## Build and run
 

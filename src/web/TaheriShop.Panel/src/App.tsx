@@ -32,6 +32,12 @@ import {
 import { Login } from "./pages/Login";
 import { Security } from "./pages/Security";
 import { SecurityAdmin, SecurityAudit, Users } from "./pages/Admin";
+import {
+  Customers,
+  NewCustomer,
+  CustomerDetail,
+  MyStatement,
+} from "./pages/Customers";
 function Protected({ admin = false }: { admin?: boolean }) {
   const { user } = useSession();
   if (!user) return <Navigate to="/login" replace />;
@@ -140,6 +146,19 @@ function Layout() {
             <Home size={20} />
             حساب من
           </NavLink>
+          {(user!.permissions.includes("customer-accounts.view") ||
+            user!.permissions.includes("customers.manage")) && (
+            <NavLink to="/customers">
+              <UsersIcon size={20} />
+              مشتریان و حساب‌ها
+            </NavLink>
+          )}
+          {user!.roles.includes("Customer") && (
+            <NavLink to="/my/statement">
+              <ClipboardList size={20} />
+              وضعیت حساب من
+            </NavLink>
+          )}
           <NavLink to="/security">
             <ShieldCheck size={20} />
             امنیت حساب
@@ -344,6 +363,10 @@ function ApplicationRoutes() {
         <Route element={<Layout />}>
           <Route path="/account" element={<Account />} />
           <Route path="/security" element={<Security />} />
+          <Route path="/customers" element={<Customers />} />
+          <Route path="/customers/new" element={<NewCustomer />} />
+          <Route path="/customers/:customerId" element={<CustomerDetail />} />
+          <Route path="/my/statement" element={<MyStatement />} />
           <Route element={<Protected admin />}>
             <Route path="/admin/users" element={<Users />} />
             <Route path="/admin/security" element={<SecurityAdmin />} />
