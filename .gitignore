@@ -173,6 +173,12 @@ appsettings.*.local.json
 # -----------------------------------------
 node_modules/
 
+# React panel build and browser test output
+src/api/TaheriShop.WebApi/wwwroot/panel/
+src/web/TaheriShop.Panel/test-results/
+src/web/TaheriShop.Panel/playwright-report/
+src/web/TaheriShop.Panel/.vite/
+
 # -----------------------------------------
 # Miscellaneous
 # -----------------------------------------

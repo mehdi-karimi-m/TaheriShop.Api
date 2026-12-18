@@ -1,0 +1,87 @@
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public payload?: unknown,
+  ) {
+    super(
+      status === 401
+        ? "نام کاربری، رمز یا کد تأیید معتبر نیست؛ ممکن است نشست شما پایان یافته باشد."
+        : status === 403
+          ? "اجازه دسترسی به این بخش را ندارید."
+          : status === 429
+            ? "تعداد درخواست‌ها زیاد است. کمی صبر کنید و دوباره تلاش کنید."
+            : status === 503
+              ? "سرویس تأیید در دسترس نیست. کمی بعد دوباره تلاش کنید یا از کد بازیابی استفاده کنید."
+              : status === 409
+                ? "وضعیت حساب تغییر کرده است. صفحه را تازه‌سازی کنید."
+                : status === 400
+                  ? validationMessage(payload)
+                  : "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+    );
+  }
+}
+const identityErrors: Record<string, string> = {
+  DuplicateMobile: "شماره همراه قبلاً برای حساب دیگری ثبت شده است.",
+  DuplicateUserName: "نام کاربری قبلاً استفاده شده است.",
+  PasswordTooShort: "رمز عبور باید حداقل هشت کاراکتر باشد.",
+  PasswordRequiresDigit: "رمز عبور باید عدد داشته باشد.",
+  PasswordRequiresLower: "رمز عبور باید حرف کوچک انگلیسی داشته باشد.",
+  PasswordRequiresUpper: "رمز عبور باید حرف بزرگ انگلیسی داشته باشد.",
+  PasswordRequiresNonAlphanumeric:
+    "رمز عبور باید نشانه‌ای مانند علامت تعجب داشته باشد.",
+  InvalidMobile: "شماره همراه معتبر نیست.",
+  InvalidCaptcha: "پاسخ تصویر امنیتی معتبر نیست؛ تصویر جدید را وارد کنید.",
+  InvalidVerificationCode: "کد تأیید معتبر نیست یا منقضی شده است.",
+};
+function validationMessage(payload: unknown): string {
+  if (Array.isArray(payload)) {
+    const messages = payload
+      .map((item) => identityErrors[item?.code])
+      .filter(Boolean);
+    if (messages.length) return [...new Set(messages)].join(" ");
+  }
+  if (payload && typeof payload === "object" && "error" in payload)
+    return (
+      identityErrors[String(payload.error)] ??
+      "اطلاعات واردشده معتبر نیست. موارد فرم را بررسی کنید."
+    );
+  return "اطلاعات واردشده معتبر نیست. موارد فرم را بررسی کنید.";
+}
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      ...init,
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new Error("ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.");
+  }
+  if (!response.ok) {
+    const payload = await response.json().catch(() => undefined);
+    if (response.status === 401 && path !== "/auth/me")
+      window.dispatchEvent(new Event("session-check"));
+    throw new ApiError(response.status, payload);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
+export const api = {
+  get: <T>(path: string) => request<T>(path),
+  async send<T = void>(
+    path: string,
+    body: unknown = {},
+    method = "POST",
+  ): Promise<T> {
+    // Fetch for every mutation so identity transitions never reuse a stale anonymous CSRF token.
+    const { token } = await request<{ token: string }>("/auth/antiforgery");
+    return request<T>(path, {
+      method,
+      headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": token },
+      body: JSON.stringify(body),
+    });
+  },
+};
+export const message = (error: unknown) =>
+  error instanceof Error ? error.message : "خطایی رخ داد. دوباره تلاش کنید.";

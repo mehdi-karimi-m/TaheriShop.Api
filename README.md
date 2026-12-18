@@ -4,7 +4,7 @@ Backend API for **TaheriShop**, a modern rewrite of the TaheriShop e-commerce an
 
 The original TaheriShop application was built with ASP.NET Web Forms and Microsoft SQL Server. This project is a new implementation using modern technologies while preserving the core business requirements of the existing system.
 
-Authentication API setup, CAPTCHA, two-factor authentication and administrator permissions are documented in [docs/authentication.md](docs/authentication.md). The React panels are a separate implementation step.
+Authentication API setup, CAPTCHA, two-factor authentication and administrator permissions are documented in [docs/authentication.md](docs/authentication.md). The Persian React panels and local build instructions are documented in [docs/react-panel.md](docs/react-panel.md).
 
 ## 🚧 Project Status
 

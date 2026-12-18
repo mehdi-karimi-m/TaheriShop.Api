@@ -42,12 +42,22 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
 }));
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.UseHttpsRedirection();
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/panel"), panel =>
+    panel.Use(async (context, next) =>
+    {
+        context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+        context.Response.Headers.CacheControl = "no-store";
+        await next(context);
+    }));
+app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "Running" }));
+// Only panel routes fall back to the SPA; unknown API and public routes retain HTTP 404.
+app.MapFallbackToFile("/panel/{*path:nonfile}", "panel/index.html");
 app.Run();
 
 public partial class Program;
