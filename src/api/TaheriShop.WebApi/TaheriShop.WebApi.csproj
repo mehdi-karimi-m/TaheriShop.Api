@@ -7,7 +7,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11"/>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>
@@ -16,6 +17,7 @@
       <ProjectReference Include="..\..\domain\TaheriShop.Domain.Contract\TaheriShop.Domain.Contract.csproj" />
       <ProjectReference Include="..\..\domain\TaheriShop.Domain\TaheriShop.Domain.csproj" />
       <ProjectReference Include="..\..\infrastructure\TaheriShop.Persistence.EF\TaheriShop.Persistence.EF.csproj" />
+      <ProjectReference Include="..\..\infrastructure\TaheriShop.Infrastructure.Identity\TaheriShop.Infrastructure.Identity.csproj" />
     </ItemGroup>
 
 </Project>

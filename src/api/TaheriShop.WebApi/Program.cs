@@ -1,41 +1,53 @@
-var builder = WebApplication.CreateBuilder(args);
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using TaheriShop.Infrastructure.Identity;
+using TaheriShop.Infrastructure.Identity.Captcha;
+using TaheriShop.Infrastructure.Identity.Sms;
+using TaheriShop.WebApi;
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
+builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddTaheriIdentity(builder.Configuration);
+var protection = builder.Services.AddDataProtection().SetApplicationName("TaheriShop");
+if (builder.Configuration["DataProtection:KeyRingPath"] is { Length: > 0 } keyRing)
+    protection.PersistKeysToFileSystem(new DirectoryInfo(keyRing));
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("authentication", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Configuration.GetValue("Authentication:RequestsPerMinute", 30),
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
 
 var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+if (args.Contains("--bootstrap-admin", StringComparer.Ordinal))
 {
-    app.MapOpenApi();
+    await AdminBootstrap.CreateAsync(app.Services, app.Configuration);
+    return;
 }
-
-app.UseHttpsRedirection();
-
-var summaries = new[]
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-    {
-        var forecast = Enumerable.Range(1, 5).Select(index =>
-                new WeatherForecast
-                (
-                    DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                    Random.Shared.Next(-20, 55),
-                    summaries[Random.Shared.Next(summaries.Length)]
-                ))
-            .ToArray();
-        return forecast;
-    })
-    .WithName("GetWeatherForecast");
-
+    var error = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+    context.Response.StatusCode = error is SmsDeliveryException or CaptchaUnavailableException
+        ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status500InternalServerError;
+    await context.Response.WriteAsJsonAsync(new { error = context.Response.StatusCode == 503 ? "VerificationServiceUnavailable" : "UnexpectedError" });
+}));
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+app.UseHttpsRedirection();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.MapGet("/health", () => Results.Ok(new { status = "Running" }));
 app.Run();
 
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
+public partial class Program;

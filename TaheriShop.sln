@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{E4E814E8-80DE-4842-B344-8A8375D21C51}"
 EndProject
@@ -41,6 +41,14 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaheriShop.Framework.Core", "src\00-framework\TaheriShop.Framework.Core\TaheriShop.Framework.Core.csproj", "{53E36A86-A0D9-42DE-BDC7-5329BB97D320}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaheriShop.Framework.Domain", "src\00-framework\TaheriShop.Framework.Domain\TaheriShop.Framework.Domain.csproj", "{6509E2C7-A486-4308-9BD8-62BE085460D9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaheriShop.Application.UnitTests", "tests\TaheriShop.Application.UnitTests\TaheriShop.Application.UnitTests.csproj", "{B91E3F5D-3DE8-485C-9E6E-AD2D3FDC51DC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaheriShop.Infrastructure.Identity", "src\infrastructure\TaheriShop.Infrastructure.Identity\TaheriShop.Infrastructure.Identity.csproj", "{3CC72110-D490-4B30-9362-875B99866D20}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaheriShop.Identity.UnitTests", "tests\TaheriShop.Identity.UnitTests\TaheriShop.Identity.UnitTests.csproj", "{2CAE25E6-4DB8-486F-AB3C-2EBDC8133A2E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaheriShop.WebApi.IntegrationTests", "tests\TaheriShop.WebApi.IntegrationTests\TaheriShop.WebApi.IntegrationTests.csproj", "{84A65441-D2CA-47A3-AA86-BD4EE9A7CA65}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -88,6 +96,25 @@ Global
 		{6509E2C7-A486-4308-9BD8-62BE085460D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6509E2C7-A486-4308-9BD8-62BE085460D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6509E2C7-A486-4308-9BD8-62BE085460D9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B91E3F5D-3DE8-485C-9E6E-AD2D3FDC51DC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B91E3F5D-3DE8-485C-9E6E-AD2D3FDC51DC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B91E3F5D-3DE8-485C-9E6E-AD2D3FDC51DC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B91E3F5D-3DE8-485C-9E6E-AD2D3FDC51DC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3CC72110-D490-4B30-9362-875B99866D20}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3CC72110-D490-4B30-9362-875B99866D20}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3CC72110-D490-4B30-9362-875B99866D20}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3CC72110-D490-4B30-9362-875B99866D20}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2CAE25E6-4DB8-486F-AB3C-2EBDC8133A2E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2CAE25E6-4DB8-486F-AB3C-2EBDC8133A2E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2CAE25E6-4DB8-486F-AB3C-2EBDC8133A2E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2CAE25E6-4DB8-486F-AB3C-2EBDC8133A2E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{84A65441-D2CA-47A3-AA86-BD4EE9A7CA65}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{84A65441-D2CA-47A3-AA86-BD4EE9A7CA65}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{84A65441-D2CA-47A3-AA86-BD4EE9A7CA65}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{84A65441-D2CA-47A3-AA86-BD4EE9A7CA65}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{DF4F8BBB-FBE2-420B-BA8B-CAAC9B4D6A0F} = {E4E814E8-80DE-4842-B344-8A8375D21C51}
@@ -108,5 +135,9 @@ Global
 		{5C3599D1-6BDE-4B79-94DA-BD2D3D94860D} = {AA414BA5-E28E-435F-BE2E-862FB9587225}
 		{53E36A86-A0D9-42DE-BDC7-5329BB97D320} = {AA414BA5-E28E-435F-BE2E-862FB9587225}
 		{6509E2C7-A486-4308-9BD8-62BE085460D9} = {AA414BA5-E28E-435F-BE2E-862FB9587225}
+		{B91E3F5D-3DE8-485C-9E6E-AD2D3FDC51DC} = {362A1842-D4B0-401C-B90A-22B042B9335D}
+		{3CC72110-D490-4B30-9362-875B99866D20} = {72736E90-76E9-4B31-A328-3C58E3A51F46}
+		{2CAE25E6-4DB8-486F-AB3C-2EBDC8133A2E} = {362A1842-D4B0-401C-B90A-22B042B9335D}
+		{84A65441-D2CA-47A3-AA86-BD4EE9A7CA65} = {F80D802A-7FCB-4C8A-B196-500804733BFC}
 	EndGlobalSection
 EndGlobal

@@ -4,6 +4,8 @@ Backend API for **TaheriShop**, a modern rewrite of the TaheriShop e-commerce an
 
 The original TaheriShop application was built with ASP.NET Web Forms and Microsoft SQL Server. This project is a new implementation using modern technologies while preserving the core business requirements of the existing system.
 
+Authentication API setup, CAPTCHA, two-factor authentication and administrator permissions are documented in [docs/authentication.md](docs/authentication.md). The React panels are a separate implementation step.
+
 ## 🚧 Project Status
 
 **Early Development**
@@ -37,7 +39,7 @@ The planned technology stack includes:
 - **Entity Framework Core**
 - **Microsoft SQL Server**
 - **REST API**
-- **JWT Authentication**
+- **ASP.NET Core Identity with secure cookie sessions**
 - **Swagger / OpenAPI**
 
 Additional technologies and libraries may be introduced as the project evolves.
