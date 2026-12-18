@@ -1,0 +1,32 @@
+@using System.Text.Json
+@model TaheriShop.WebApi.Models.PublicCatalog
+@{
+    Layout = "~/Views/Catalog/_Layout.cshtml";
+    var p = Model.Products.Single();
+    ViewData["Title"] = "محصول " + p.Name;
+    ViewData["Description"] = p.Description.Length > 160 ? p.Description[..160] : p.Description;
+    ViewData["Canonical"] = Model.ProductUrl(p);
+    var data = new Dictionary<string, object> {
+        ["@context"] = "https://schema.org", ["@type"] = "Product", ["name"] = p.Name, ["description"] = p.Description,
+        ["url"] = Model.BaseUrl + Model.ProductUrl(p),
+        ["image"] = Model.Images.Select(i => Model.BaseUrl + "/media/products/" + i.ImageId.ToString("N")).ToArray(),
+        ["offers"] = new Dictionary<string, object> { ["@type"] = "Offer", ["priceCurrency"] = "IRR", ["price"] = p.CashPrice.ToString("0", System.Globalization.CultureInfo.InvariantCulture), ["url"] = Model.BaseUrl + Model.ProductUrl(p) }
+    };
+}
+@section Head { <script type="application/ld+json">@Html.Raw(JsonSerializer.Serialize(data))</script> }
+<nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="/products">محصولات</a><span>محصول @p.Name</span></nav>
+<article class="product-detail">
+<section class="gallery" aria-label="تصاویر محصول">
+@if (Model.Images.Count == 0) { <div class="image-placeholder">ط</div> }
+@foreach (var image in Model.Images) { <img src="/media/products/@image.ImageId.ToString("N")" alt="@(string.IsNullOrWhiteSpace(image.AlternativeText) ? p.Name : image.AlternativeText)" width="640" height="640" /> }
+</section>
+<section class="product-information"><p class="eyebrow">رایحه‌ای از طاهری‌شاپ</p><h1>محصول @p.Name</h1><p class="cash-price">قیمت نقدی <strong>@TaheriShop.WebApi.Models.PublicCatalog.Money(p.CashPrice) ریال</strong></p>
+<div class="categories">@foreach (var c in Model.Categories.Where(c => Model.Links.Any(l => l.CategoryId == c.Id))) { <a href="/categories/@Uri.EscapeDataString(c.Slug)">دسته @c.Name</a> }</div>
+<h2>توضیحات محصول</h2><p class="description">@p.Description</p>
+@if (!string.IsNullOrWhiteSpace(p.Keywords)) { <p class="muted">برچسب‌ها: @p.Keywords</p> }
+@foreach (var video in Model.Videos) { <p><a class="button secondary" href="@video.Url" target="_blank" rel="noopener noreferrer">مشاهده فیلم محصول</a></p> }
+<section class="installment-box" data-product-id="@p.Id"><h2>محاسبه قیمت اقساط</h2><p id="quote-login">برای مشاهده قیمت اقساط، <a href="/panel/login">وارد حساب خود شوید</a>.</p>
+<form id="quote-form" hidden><label for="period">نوع اقساط</label><select id="period"><option value="2">اقساط ماهانه</option><option value="1">اقساط هفتگی</option></select><label for="count">تعداد اقساط</label><input id="count" type="number" min="1" value="1" step="1" required /><small id="quote-limit"></small><button class="button">محاسبه قیمت اقساط</button></form>
+<p id="quote-result" role="status" aria-live="polite"></p></section>
+</section></article>
+@section Scripts { <script src="/catalog.js" defer></script> }

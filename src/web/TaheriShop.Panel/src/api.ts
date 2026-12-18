@@ -23,6 +23,16 @@ export class ApiError extends Error {
   }
 }
 const identityErrors: Record<string, string> = {
+  CatalogChanged:
+    "اطلاعات هم‌زمان تغییر کرده یا نشانی تکراری است؛ اطلاعات را بازخوانی و نشانی را بررسی کنید.",
+  InvalidProduct: "مشخصات محصول، مبلغ ریالی، دسته‌ها یا لینک فیلم معتبر نیست.",
+  InvalidPercentage: "درصد باید عدد نامنفی با حداکثر هشت رقم اعشار باشد.",
+  InvalidCategory: "نام، نشانی یا دسته والد معتبر نیست.",
+  CategoryCycle: "دسته نمی‌تواند زیرمجموعه خودش یا یکی از زیردسته‌هایش شود.",
+  InvalidProductImage:
+    "عکس باید از نوع JPEG، PNG یا WebP و حداکثر ۱۰ مگابایت باشد.",
+  InvalidInstallmentCount: "تعداد اقساط خارج از محدوده مجاز است.",
+  PriceOutOfRange: "قیمت محاسبه‌شده از محدوده مبلغ ریالی مجاز بیشتر است.",
   CustomerChanged:
     "اطلاعات این مشتری هم‌زمان تغییر کرده است. پیش از تلاش دوباره، اطلاعات را بازخوانی کنید.",
   DisableSmsBeforeMobileChange:
@@ -80,6 +90,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json();
 }
 export const api = {
+  async upload<T>(path: string, file: File): Promise<T> {
+    const { token } = await request<{ token: string }>("/auth/antiforgery");
+    const body = new FormData();
+    body.append("file", file);
+    return request<T>(path, {
+      method: "POST",
+      headers: { "X-CSRF-TOKEN": token },
+      body,
+    });
+  },
   get: <T>(path: string) => request<T>(path),
   async send<T = void>(
     path: string,

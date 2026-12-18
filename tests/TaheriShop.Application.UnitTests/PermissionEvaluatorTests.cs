@@ -11,7 +11,8 @@ public class PermissionEvaluatorTests
         var defaults = new[]
         {
             UserPermissions.CreateInvoices, UserPermissions.RecordPayments, UserPermissions.CreateProducts,
-            UserPermissions.ViewProducts, UserPermissions.ViewCustomerAccounts
+            UserPermissions.ViewProducts, UserPermissions.EditProducts, UserPermissions.ManageCategories,
+            UserPermissions.ManagePricing, UserPermissions.ViewCustomerAccounts
         };
 
         foreach (var permission in UserPermissions.All)

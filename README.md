@@ -1,3 +1,5 @@
+[Product catalog and pricing documentation](docs/product-catalog.md)
+
 # TaheriShop.Api
 
 Backend API for **TaheriShop**, a modern rewrite of the TaheriShop e-commerce and customer account management system.

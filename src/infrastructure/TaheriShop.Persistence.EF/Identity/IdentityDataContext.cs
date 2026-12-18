@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using TaheriShop.Domain;
+using TaheriShop.Domain.Catalog;
+using TaheriShop.Persistence.EF.Catalog;
 using TaheriShop.Persistence.EF.Customers;
 
 namespace TaheriShop.Persistence.EF.Identity;
@@ -18,10 +20,20 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<AccountTransaction> AccountTransactions => Set<AccountTransaction>();
 
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+    public DbSet<ProductCategoryLink> ProductCategoryLinks => Set<ProductCategoryLink>();
+    public DbSet<CatalogImage> CatalogImages => Set<CatalogImage>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+    public DbSet<ProductVideo> ProductVideos => Set<ProductVideo>();
+    public DbSet<CatalogPricingSettings> CatalogPricingSettings => Set<CatalogPricingSettings>();
+    public DbSet<CustomerPriceOverride> CustomerPriceOverrides => Set<CustomerPriceOverride>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         CustomerMapping.Configure(builder);
+        CatalogMapping.Configure(builder);
         builder.Entity<IdentityUserLogin<Guid>>().Property(login => login.LoginProvider).HasMaxLength(128);
         builder.Entity<IdentityUserLogin<Guid>>().Property(login => login.ProviderKey).HasMaxLength(128);
         builder.Entity<IdentityUserToken<Guid>>().Property(token => token.LoginProvider).HasMaxLength(128);

@@ -798,6 +798,11 @@ export function SecurityAdmin() {
   );
 }
 const auditLabels: Record<string, string> = {
+  ProductCreated: "تعریف محصول",
+  ProductUpdated: "ویرایش محصول",
+  CategorySaved: "ثبت دسته‌بندی",
+  CatalogPricingSaved: "تنظیم عمومی قیمت اقساط",
+  CustomerPricingSaved: "تنظیم درصد اختصاصی مشتری",
   CustomerCreated: "ایجاد مشتری و حساب مالی",
   CustomerProfileChanged: "ویرایش مشخصات مشتری",
   CustomerStatusChanged: "تغییر وضعیت فعالیت مشتری",
