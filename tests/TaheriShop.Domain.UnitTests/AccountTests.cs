@@ -35,19 +35,25 @@ public class AccountTests
             .Build();
         const decimal depositAmount = 200_000;
 
-        account.Deposit(depositAmount);
+        account.Deposit(depositAmount, Guid.NewGuid(), new DateTime(2026, 12, 18));
 
         account.Balance.Should().Be(300_000);
     }
 
-    [Fact]
-    public void Does_not_increase_balance_when_deposit_amount_is_equal_or_less_than_zero()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-200000)]
+    public void Does_not_increase_balance_when_deposit_amount_is_equal_or_less_than_zero(decimal depositAmount)
     {
-        var depositAmount = TestHelper.GetSomeAmountThatIsEqualOrLessThanZero();
-        var account = AccountBuilder.Create().Build();
+        var account = AccountBuilder.Create().WithBalance(-100000).Build();
+        account.ClearDomainEvents();
 
-        var depositAction = () => account.Deposit(depositAmount);
+        var depositAction = () => account.Deposit(depositAmount, Guid.NewGuid(), new DateTime(2026, 12, 18));
 
         depositAction.Should().Throw<InvalidDepositAmountException>();
+        account.Balance.Should().Be(-100000);
+        account.Transactions.Should().BeEmpty();
+        account.DomainEvents.Should().BeEmpty();
     }
 }
