@@ -4,5 +4,8 @@ public enum AccountTransactionType
 {
     Deposit = 1,
     Withdrawal = 2,
-    Reversal = 3
+    Reversal = 3,
+    Invoice = 4,
+    Payment = 5,
+    Adjustment = 6
 }

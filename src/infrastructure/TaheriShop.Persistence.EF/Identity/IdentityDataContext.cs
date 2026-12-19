@@ -1,3 +1,5 @@
+using TaheriShop.Domain.Finance;
+using TaheriShop.Persistence.EF.Finance;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +31,10 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     public DbSet<CatalogPricingSettings> CatalogPricingSettings => Set<CatalogPricingSettings>();
     public DbSet<CustomerPriceOverride> CustomerPriceOverrides => Set<CustomerPriceOverride>();
 
+    public DbSet<FinancialDocument> FinancialDocuments => Set<FinancialDocument>();
+    public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
+    public DbSet<AllocationRelease> AllocationReleases => Set<AllocationRelease>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -40,6 +46,7 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
         base.OnModelCreating(builder);
         CustomerMapping.Configure(builder);
         CatalogMapping.Configure(builder);
+        FinanceMapping.Configure(builder);
         builder.Entity<IdentityUserLogin<Guid>>().Property(login => login.LoginProvider).HasMaxLength(128);
         builder.Entity<IdentityUserLogin<Guid>>().Property(login => login.ProviderKey).HasMaxLength(128);
         builder.Entity<IdentityUserToken<Guid>>().Property(token => token.LoginProvider).HasMaxLength(128);
@@ -81,8 +88,26 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     private void ProtectFinancialHistory()
     {
         ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries().Any(entry => entry.Entity is FinancialDocument or PaymentAllocation or AllocationRelease &&
+            entry.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Posted documents and allocation history are immutable.");
         if (ChangeTracker.Entries<AccountTransaction>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Posted financial history is append-only.");
+        foreach (var document in ChangeTracker.Entries<FinancialDocument>().Where(entry => entry.State == EntityState.Added))
+        {
+            var source = document.Entity;
+            var transaction = ChangeTracker.Entries<AccountTransaction>().SingleOrDefault(entry => entry.State == EntityState.Added &&
+                entry.Entity.Id == source.TransactionId && entry.Property<long>("AccountId").CurrentValue == source.AccountId);
+            var account = ChangeTracker.Entries<Account>().SingleOrDefault(entry => entry.Entity.Id == source.AccountId)?.Entity;
+            if (transaction is null || account?.CustomerId != source.CustomerId || transaction.Entity.Amount != source.SignedAmount ||
+                transaction.Entity.OccurredOn != source.OccurredAtUtc)
+                throw new InvalidOperationException("A posted source document requires its own matching new account entry.");
+        }
+        foreach (var allocation in ChangeTracker.Entries<PaymentAllocation>().Where(entry => entry.State == EntityState.Added))
+        {
+            FinancialDocument.RequireWholeRials(allocation.Entity.Amount);
+            if (allocation.Entity.Amount <= 0) throw new InvalidOperationException("Allocations must be positive.");
+        }
         foreach (var transaction in ChangeTracker.Entries<AccountTransaction>().Where(entry => entry.State == EntityState.Added))
         {
             RequireExactStorage(transaction.Entity.Amount);

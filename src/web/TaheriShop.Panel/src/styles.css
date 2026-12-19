@@ -1769,3 +1769,33 @@ pre {
 .calendar-footer button {
   font-size: 12px;
 }
+
+.finance-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.finance-customer-picker {
+  margin-bottom: 24px;
+}
+.finance-line {
+  border: 1px solid #d5ddc8;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 16px 0;
+}
+.finance-line h3 {
+  margin-top: 0;
+}
+.finance-total {
+  font-size: 21px;
+  font-weight: 700;
+  color: #465b32;
+}
+.finance-document {
+  margin-top: 24px;
+}
+.finance-document a.primary {
+  margin: 12px 0;
+}

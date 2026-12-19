@@ -290,6 +290,85 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                     b.ToTable("Products", (string)null);
                 });
 
+            modelBuilder.Entity("TaheriShop.Domain.Finance.FinancialDocument", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("ReplacesDocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<long?>("ReversesDocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("SignedAmount")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("ReplacesDocumentId")
+                        .IsUnique()
+                        .HasFilter("[ReplacesDocumentId] IS NOT NULL");
+
+                    b.HasIndex("ReversesDocumentId")
+                        .IsUnique()
+                        .HasFilter("[ReversesDocumentId] IS NOT NULL");
+
+                    b.HasIndex("AccountId", "TransactionId")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerId", "Id");
+
+                    b.ToTable("FinancialDocuments", (string)null);
+                });
+
             modelBuilder.Entity("TaheriShop.Persistence.EF.Catalog.CatalogImage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -513,6 +592,46 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                         .IsUnique();
 
                     b.ToTable("Customers", (string)null);
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.AllocationRelease", b =>
+                {
+                    b.Property<Guid>("AllocationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("ReversalDocumentId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("AllocationId");
+
+                    b.HasIndex("ReversalDocumentId");
+
+                    b.ToTable("AllocationReleases");
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.PaymentAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<long>("InvoiceDocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PaymentDocumentId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceDocumentId");
+
+                    b.HasIndex("PaymentDocumentId");
+
+                    b.ToTable("PaymentAllocations");
                 });
 
             modelBuilder.Entity("TaheriShop.Persistence.EF.Identity.ApplicationUser", b =>
@@ -821,6 +940,37 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TaheriShop.Domain.Finance.FinancialDocument", b =>
+                {
+                    b.HasOne("TaheriShop.Persistence.EF.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Persistence.EF.Customers.CustomerRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacesDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TaheriShop.Domain.AccountTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId", "TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TaheriShop.Persistence.EF.Catalog.CustomerPriceOverride", b =>
                 {
                     b.HasOne("TaheriShop.Persistence.EF.Customers.CustomerRecord", null)
@@ -887,6 +1037,36 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                     b.HasOne("TaheriShop.Persistence.EF.Identity.ApplicationUser", null)
                         .WithOne()
                         .HasForeignKey("TaheriShop.Persistence.EF.Customers.CustomerRecord", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.AllocationRelease", b =>
+                {
+                    b.HasOne("TaheriShop.Persistence.EF.Finance.PaymentAllocation", null)
+                        .WithOne()
+                        .HasForeignKey("TaheriShop.Persistence.EF.Finance.AllocationRelease", "AllocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
+                        .WithMany()
+                        .HasForeignKey("ReversalDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.PaymentAllocation", b =>
+                {
+                    b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentDocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

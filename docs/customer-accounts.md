@@ -19,6 +19,8 @@ Confirmed decisions:
 
 Customer-role users can read `/api/my/account` and `/api/my/statement`. Their customer record is derived from the authenticated user ID, never a request-supplied ID. They cannot enumerate the staff directory or read another customer's account through staff routes. React navigation is supplemental; the server enforces each boundary with fresh permissions.
 
+New invoice, receipt and correction entries link to their immutable source document and expose recording time separately from occurrence time. See [financial posting](financial-posting.md).
+
 ## HTTP routes
 
 - `GET /api/customers?page=1&search=...&status=all&balanceStatus=all`: paged directory. Status values are `all`, `active`, `inactive`; balance filters are `all`, `debtor`, `creditor`, `settled`.

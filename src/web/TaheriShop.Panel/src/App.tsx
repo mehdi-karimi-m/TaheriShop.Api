@@ -45,6 +45,14 @@ import {
   Categories,
   CatalogPricing,
 } from "./pages/Catalog";
+import {
+  FinancialDesk,
+  NewInvoice,
+  NewPayment,
+  NewAdjustment,
+  Documents,
+  DocumentDetail,
+} from "./pages/Finance";
 function Protected({ admin = false }: { admin?: boolean }) {
   const { user } = useSession();
   if (!user) return <Navigate to="/login" replace />;
@@ -183,6 +191,21 @@ function Layout() {
             >
               <Package size={20} />
               محصولات و قیمت‌گذاری
+            </NavLink>
+          )}
+          {(user!.permissions.includes("invoices.create") ||
+            user!.permissions.includes("payments.record") ||
+            user!.permissions.includes("transactions.correct") ||
+            user!.permissions.includes("customer-accounts.view")) && (
+            <NavLink to="/finance">
+              <ClipboardList size={20} />
+              فاکتورها و ثبت‌های مالی
+            </NavLink>
+          )}
+          {user!.roles.includes("Customer") && (
+            <NavLink to="/my/documents">
+              <ClipboardList size={20} />
+              فاکتورها و اسناد من
             </NavLink>
           )}
           <a href="/products">مشاهده فروشگاه</a>
@@ -365,6 +388,7 @@ function Account() {
   );
 }
 function ApplicationRoutes() {
+  const formLocation = useLocation();
   const { loading, error, refresh } = useSession();
   if (loading)
     return (
@@ -390,6 +414,32 @@ function ApplicationRoutes() {
         <Route element={<Layout />}>
           <Route path="/account" element={<Account />} />
           <Route path="/security" element={<Security />} />
+          <Route path="/finance" element={<FinancialDesk />} />
+          <Route
+            path="/finance/invoices/new"
+            element={<NewInvoice key={formLocation.key} />}
+          />
+          <Route
+            path="/finance/payments/new"
+            element={<NewPayment key={formLocation.key} />}
+          />
+          <Route
+            path="/finance/adjustments/new"
+            element={<NewAdjustment key={formLocation.key} />}
+          />
+          <Route
+            path="/finance/customers/:customerId"
+            element={<Documents />}
+          />
+          <Route
+            path="/finance/documents/:documentId"
+            element={<DocumentDetail key={formLocation.key} />}
+          />
+          <Route path="/my/documents" element={<Documents own />} />
+          <Route
+            path="/my/documents/:documentId"
+            element={<DocumentDetail key={formLocation.key} own />}
+          />
           <Route path="/catalog/products" element={<Products />} />
           <Route path="/catalog/products/new" element={<ProductEditor />} />
           <Route

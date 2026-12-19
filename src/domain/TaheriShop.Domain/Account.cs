@@ -64,6 +64,27 @@ public class Account : AggregateRoot<long>
         Post(transactionId, -withdrawalAmount, AccountTransactionType.Withdrawal, occurredOn);
     }
 
+    public void PostInvoice(decimal total, Guid transactionId, DateTime occurredOn, string reason)
+    {
+        Finance.FinancialDocument.RequireWholeRials(total);
+        if (total < 0) throw new ArgumentOutOfRangeException(nameof(total));
+        Post(transactionId, -total, AccountTransactionType.Invoice, occurredOn, reason: reason);
+    }
+
+    public void RecordPayment(decimal amount, Guid transactionId, DateTime occurredOn, string reason)
+    {
+        Finance.FinancialDocument.RequireWholeRials(amount);
+        MakeSureAmountIsGreaterThatZero(amount);
+        Post(transactionId, amount, AccountTransactionType.Payment, occurredOn, reason: reason);
+    }
+
+    public void Adjust(decimal signedAmount, Guid transactionId, DateTime occurredOn, string reason)
+    {
+        Finance.FinancialDocument.RequireWholeRials(signedAmount);
+        if (signedAmount == 0 || string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A nonzero adjustment and reason are required.");
+        Post(transactionId, signedAmount, AccountTransactionType.Adjustment, occurredOn, reason: reason);
+    }
+
     public void ReverseTransaction(Guid transactionId, Guid reversalId, DateTime occurredOn, string reason)
     {
         var original = _transactions.SingleOrDefault(transaction => transaction.Id == transactionId)

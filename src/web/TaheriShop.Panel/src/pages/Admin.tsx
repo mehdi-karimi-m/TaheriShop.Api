@@ -800,6 +800,10 @@ export function SecurityAdmin() {
   );
 }
 const auditLabels: Record<string, string> = {
+  FinancialInvoicePosted: "ثبت فاکتور",
+  FinancialPaymentPosted: "ثبت واریزی",
+  FinancialAdjustmentPosted: "ثبت اصلاحیه حساب",
+  FinancialReversalPosted: "برگشت سند مالی",
   ProductCreated: "تعریف محصول",
   ProductUpdated: "ویرایش محصول",
   CategorySaved: "ثبت دسته‌بندی",
