@@ -23,6 +23,27 @@ export class ApiError extends Error {
   }
 }
 const identityErrors: Record<string, string> = {
+  OperationIdConflict:
+    "شناسه این درخواست قبلاً با اطلاعات متفاوت استفاده شده است؛ نتیجه ثبت قبلی را بررسی کنید.",
+  OperationIdRequired: "شناسه ثبت معتبر نیست؛ صفحه را بازخوانی کنید.",
+  InvoiceQuoteChanged:
+    "قیمت یا مشخصات تغییر کرده است؛ پیش‌نمایش فاکتور را دوباره بررسی کنید.",
+  FinancialConflict:
+    "ثبت هم‌زمان دیگری انجام شده است؛ با همان درخواست دوباره تلاش کنید.",
+  InvalidFinancialDate: "تاریخ باید شمسی معتبر و مربوط به گذشته یا امروز باشد.",
+  InvalidFinancialDocument: "مشخصات سند، مبلغ یا دلیل معتبر نیست.",
+  InvalidInvoice: "مشخصات ردیف‌های فاکتور یا نوع فروش معتبر نیست.",
+  InvalidDiscount: "تخفیف باید معتبر و حداکثر برابر مبلغ فاکتور باشد.",
+  OverrideReasonRequired:
+    "برای قیمت یا درصد موردی و تخفیف، ثبت دلیل الزامی است.",
+  InstallmentRateMissing: "درصد اقساط تعیین نشده است؛ درصد معتبر را ثبت کنید.",
+  CustomerNotFound: "مشتری پیدا نشد.",
+  ProductNotFound: "یکی از محصولات پیدا نشد.",
+  InvoiceNotFound: "فاکتور این مشتری پیدا نشد.",
+  DocumentNotFound: "سند مالی پیدا نشد.",
+  DocumentAlreadyReversed: "این سند برگشت خورده است یا قابل برگشت نیست.",
+  ReplacementRequiresReversedDocument: "ابتدا باید سند اصلی برگشت زده شود.",
+  DocumentAlreadyReplaced: "برای این سند قبلاً جایگزین ثبت شده است.",
   CatalogChanged:
     "اطلاعات هم‌زمان تغییر کرده یا نشانی تکراری است؛ اطلاعات را بازخوانی و نشانی را بررسی کنید.",
   InvalidProduct: "مشخصات محصول، مبلغ ریالی، دسته‌ها یا لینک فیلم معتبر نیست.",

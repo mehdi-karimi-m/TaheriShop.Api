@@ -1,3 +1,5 @@
+[Financial posting documentation](docs/financial-posting.md)
+
 [Product catalog and pricing documentation](docs/product-catalog.md)
 
 # TaheriShop.Api

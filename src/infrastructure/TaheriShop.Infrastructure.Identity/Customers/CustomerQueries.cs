@@ -36,6 +36,9 @@ public sealed class CustomerQueries(IdentityDataContext db)
         var credits = await query.Where(entry => entry.Amount > 0).SumAsync(entry => (decimal?)entry.Amount, cancellationToken) ?? 0;
         var debits = await query.Where(entry => entry.Amount < 0).SumAsync(entry => (decimal?)entry.Amount, cancellationToken) ?? 0;
         var entries = await query.OrderBy(entry => entry.PostingSequence).Skip((page - 1) * 50).Take(50).ToArrayAsync(cancellationToken);
+        var transactionIds = entries.Select(entry => entry.Id).ToArray();
+        var documents = await db.FinancialDocuments.AsNoTracking().Where(d => d.AccountId == account.Id && transactionIds.Contains(d.TransactionId))
+            .ToDictionaryAsync(d => d.TransactionId, cancellationToken);
         return new
         {
             accountId = account.Id.ToString(CultureInfo.InvariantCulture),
@@ -52,6 +55,8 @@ public sealed class CustomerQueries(IdentityDataContext db)
             entries = entries.Select(entry => new
             {
                 entry.Id,
+                documentId = documents.TryGetValue(entry.Id, out var document) ? document.Id.ToString(CultureInfo.InvariantCulture) : null,
+                recordedAtUtc = documents.TryGetValue(entry.Id, out var source) ? (DateTime?)source.RecordedAtUtc : null,
                 sequence = entry.PostingSequence.ToString(CultureInfo.InvariantCulture),
                 type = entry.Type.ToString(),
                 amount = Money(entry.Amount),

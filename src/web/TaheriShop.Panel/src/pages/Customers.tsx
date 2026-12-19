@@ -57,6 +57,8 @@ type Ledger = {
   pageSize: number;
   entries: {
     id: string;
+    documentId?: string;
+    recordedAtUtc?: string;
     sequence: string;
     type: string;
     amount: string;
@@ -575,6 +577,39 @@ export function CustomerDetail() {
           فهرست مشتریان
         </Link>
       </SectionTitle>
+      {customerId && (
+        <nav className="catalog-navigation" aria-label="عملیات مالی مشتری">
+          {user!.permissions.includes("invoices.create") && (
+            <Link
+              className="secondary"
+              to={`/finance/invoices/new?customerId=${customerId}`}
+            >
+              ثبت فاکتور مشتری
+            </Link>
+          )}
+          {user!.permissions.includes("payments.record") && (
+            <Link
+              className="secondary"
+              to={`/finance/payments/new?customerId=${customerId}`}
+            >
+              ثبت واریزی مشتری
+            </Link>
+          )}
+          {user!.permissions.includes("transactions.correct") && (
+            <Link
+              className="secondary"
+              to={`/finance/adjustments/new?customerId=${customerId}`}
+            >
+              ثبت اصلاحیه مشتری
+            </Link>
+          )}
+          {user!.permissions.includes("customer-accounts.view") && (
+            <Link className="secondary" to={`/finance/customers/${customerId}`}>
+              مشاهده اسناد مالی مشتری
+            </Link>
+          )}
+        </nav>
+      )}
       {error ? (
         <>
           <Notice>{error}</Notice>
@@ -768,6 +803,7 @@ export function MyStatement() {
   );
 }
 export function Statement({ endpoint }: { endpoint: string }) {
+  const { user } = useSession();
   const [data, setData] = useState<Ledger | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -934,12 +970,31 @@ export function Statement({ endpoint }: { endpoint: string }) {
                         <td>{date(entry.occurredOn)}</td>
                         <td>
                           <strong>
-                            {entry.type === "Deposit"
+                            {entry.type === "Deposit" ||
+                            entry.type === "Payment"
                               ? "واریزی"
                               : entry.type === "Withdrawal"
                                 ? "افزایش بدهی"
-                                : "اصلاحیه برگشت تراکنش"}
+                                : entry.type === "Invoice"
+                                  ? "ثبت فاکتور"
+                                  : entry.type === "Adjustment"
+                                    ? "اصلاحیه حساب"
+                                    : "اصلاحیه برگشت تراکنش"}
                           </strong>
+                          {entry.documentId && (
+                            <small className="block">
+                              <Link
+                                to={`${user!.roles.includes("Customer") ? "/my/documents" : "/finance/documents"}/${entry.documentId}`}
+                              >
+                                مشاهده سند شماره {entry.documentId}
+                              </Link>
+                            </small>
+                          )}
+                          {entry.recordedAtUtc && (
+                            <small className="block muted">
+                              زمان ثبت: {date(entry.recordedAtUtc)}
+                            </small>
+                          )}
                           {entry.reason && (
                             <small className="block">شرح: {entry.reason}</small>
                           )}
