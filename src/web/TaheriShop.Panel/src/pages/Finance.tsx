@@ -1,3 +1,4 @@
+import { SearchField } from "../components/SearchField";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Link,
@@ -172,7 +173,12 @@ export function CustomerPicker({
   return (
     <section className="finance-customer-picker">
       <div className="catalog-search">
-        <Field
+        <SearchField
+          source="finance-customers"
+          onChoose={(s) => {
+            setSearch(s.label);
+            onChange(s.id);
+          }}
           label="جستجوی نام، همراه یا کد مشتری"
           value={search}
           maxLength={200}
@@ -519,7 +525,24 @@ export function NewInvoice() {
           </div>
           <section className="inset-section">
             <h2>ردیف‌های فاکتور</h2>
-            <Field
+            <SearchField
+              source="invoice-products"
+              onChoose={(s) => {
+                setSearch(s.label);
+                if (lines.length < 100)
+                  edit(() =>
+                    setLines((rows) => [
+                      ...rows,
+                      {
+                        productId: s.id,
+                        productName: s.label,
+                        quantity: "1",
+                        cashPriceOverride: "",
+                        percentageOverride: "",
+                      },
+                    ]),
+                  );
+              }}
               label="جستجوی محصول فاکتور"
               value={search}
               maxLength={200}
@@ -575,6 +598,7 @@ export function NewInvoice() {
                     }
                   />
                   <Field
+                    money
                     label={`قیمت نقدی موردی ردیف ${index + 1}`}
                     inputMode="numeric"
                     dir="ltr"
@@ -637,6 +661,7 @@ export function NewInvoice() {
               </select>
             </label>
             <Field
+              money={discountKind === "Amount"}
               label="مقدار تخفیف"
               inputMode="decimal"
               dir="ltr"
@@ -846,6 +871,7 @@ export function NewPayment() {
               required
             />
             <Field
+              money
               label="مبلغ واریزی به ریال"
               inputMode="numeric"
               dir="ltr"
@@ -1080,6 +1106,7 @@ export function NewAdjustment() {
               </select>
             </label>
             <Field
+              money
               label="مبلغ اصلاحیه به ریال"
               inputMode="numeric"
               dir="ltr"

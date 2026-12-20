@@ -1799,3 +1799,41 @@ pre {
 .finance-document a.primary {
   margin: 12px 0;
 }
+
+.autocomplete-field {
+  position: relative;
+  min-width: 0;
+}
+.search-suggestions {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 40;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: white;
+  border: 1px solid #c8d3b6;
+  border-radius: 0.6rem;
+  box-shadow: 0 0.4rem 1.3rem #25311322;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+.search-suggestions [role="option"] {
+  padding: 0.65rem;
+  cursor: pointer;
+  text-align: right;
+  overflow-wrap: anywhere;
+  border-radius: 0.35rem;
+}
+.search-suggestions [role="option"]:hover,
+.search-suggestions [aria-selected="true"] {
+  background: #e8eedc;
+}
+.search-suggestions small {
+  display: block;
+  color: #64734e;
+}
+.suggestion-status {
+  font-size: 0.78rem;
+}

@@ -8,7 +8,7 @@
     ViewData["NoIndex"] = !string.IsNullOrWhiteSpace(Model.Search);
 }
 <section class="store-hero"><p>رایحه‌ای برای سلیقه شما</p><h1>@ViewData["Title"]</h1><p>مشخصات و قیمت عطرها را ببینید و رایحه دلخواه خود را پیدا کنید.</p></section>
-<form class="search" method="get"><label for="search">جستجوی محصول</label><input id="search" name="search" value="@Model.Search" maxlength="200" /><button class="button">جستجو</button></form>
+<form class="search" method="get"><label for="search">جستجوی محصول</label><input data-product-suggestions id="search" name="search" value="@Model.Search" maxlength="200" /><button class="button">جستجو</button></form>
 <nav class="categories" aria-label="دسته‌بندی محصولات"><a href="/products">همه محصولات</a>@foreach (var category in Model.Categories) { <a href="/categories/@Uri.EscapeDataString(category.Slug)">@(category.ParentId.HasValue ? "زیردسته " : "دسته ")@category.Name</a> }</nav>
 @if (Model.Products.Count == 0) { <p class="empty">محصولی برای نمایش پیدا نشد.</p> }
 <div class="product-grid">
@@ -26,3 +26,5 @@
 <span>صفحه @Model.Page</span>
 @if ((long)Model.Page * 24 < Model.TotalCount) { <a class="button secondary" href="@(basePath + "?page=" + (Model.Page + 1) + "&search=" + Uri.EscapeDataString(Model.Search ?? ""))">صفحه بعد</a> }
 </nav>
+
+@section Scripts { <script src="/search-suggestions.js" defer></script> }

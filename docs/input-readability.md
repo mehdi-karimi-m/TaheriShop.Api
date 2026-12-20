@@ -1,0 +1,11 @@
+# Money entry and search suggestions
+
+All rial entry fields use the shared `MoneyInput` through `Field money`: opening balances, cash product prices, invoice cash-price overrides, fixed rial discounts, receipts and account adjustments. Percentage inputs, quantities and installment counts remain separate numeric fields. Formatting uses strings, not JavaScript floating-point numbers; Persian/Arabic digits and pasted thousands separators normalize to the existing raw API value. The input displays ASCII comma grouping, including twenty-digit amounts, and preserves middle editing, selection and deletion around separators. No stored amount or monetary rule changes.
+
+Entity searches use the shared accessible `SearchField` in the React panel. After three trimmed characters, a short debounce requests at most ten suggestions; prefix matches precede other substring matches. Suggestions cover customer directories, financial customer selection, invoice products, product directories, pricing customer/product selection and administration usernames/names. Selecting an entity passes its stable ID to workflows that require an exact entity. User administration now filters on the server across pages rather than only the current page.
+
+The public Razor product catalog uses a small independent script with the same three-character/ten-result behavior. Selecting a published product opens its canonical product URL. Public suggestions never include drafts, people or financial data. Private suggestion sources require the same permissions as their existing workflows and return only identifying labels, never balances, passwords or pricing overrides.
+
+Both implementations support mouse selection, arrow keys, Enter and Escape, and reject late results from older input. IME composition is respected. The ordinary explicit search remains available when suggestions cannot load. No database migration or historical data rewrite is required.
+
+Validation includes the existing suite plus browser checks for large exact money values, editing around grouping separators, suggestion thresholds/limits, keyboard and mouse selection, stale response handling and the independent public catalog script. API integration tests check substring/name/username matches, public draft isolation, result limits and permission boundaries.

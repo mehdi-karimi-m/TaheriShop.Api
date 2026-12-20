@@ -18,10 +18,16 @@ public sealed class UserAdminController(IdentityDataContext db, UserManager<Appl
     RoleManager<IdentityRole<Guid>> roles, SignInManager<ApplicationUser> signIn, TimeProvider clock, CustomerProvisioner customers) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] int page = 1, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> List([FromQuery] int page = 1, [FromQuery] string? search = null, CancellationToken cancellationToken = default)
     {
-        if (page < 1 || page > 1000000) return BadRequest();
-        return Ok(await users.Users.AsNoTracking().OrderBy(user => user.UserName).Skip((page - 1) * 50).Take(50)
+        if (page < 1 || page > 1000000 || search?.Length > 200) return BadRequest();
+        var query = users.Users.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(user => (user.FirstName + " " + user.LastName).Contains(term) || user.UserName!.Contains(term) || user.PhoneNumber!.Contains(term));
+        }
+        return Ok(await query.OrderBy(user => user.UserName).Skip((page - 1) * 50).Take(50)
             .Select(user => new
             {
                 user.Id,
