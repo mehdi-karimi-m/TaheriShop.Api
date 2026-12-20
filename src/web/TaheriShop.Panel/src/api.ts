@@ -52,6 +52,20 @@ const identityErrors: Record<string, string> = {
   CategoryCycle: "دسته نمی‌تواند زیرمجموعه خودش یا یکی از زیردسته‌هایش شود.",
   InvalidProductImage:
     "عکس باید از نوع JPEG، PNG یا WebP و حداکثر ۱۰ مگابایت باشد.",
+  ReturnQuantityExceeded: "تعداد مرجوعی از تعداد باقی‌مانده خرید بیشتر است.",
+  InvalidReturn: "ردیف و تعداد مرجوعی و دلیل آن را بررسی کنید.",
+  ReverseReturnsFirst: "ابتدا مرجوعی‌های این فاکتور را برگشت بزنید.",
+  ReverseLatestReturnFirst:
+    "برای حفظ مبلغ دقیق مرجوعی، ابتدا آخرین مرجوعی این فاکتور را برگشت بزنید.",
+  InvalidInstallmentPlan: "مشخصات برنامه و تاریخ اولین سررسید را بررسی کنید.",
+  InstallmentPlanOverlap:
+    "برنامه فعال هم‌پوشان وجود دارد؛ ابتدا آن را با حفظ سابقه متوقف کنید.",
+  NoDebtToSchedule: "بدهی قابل زمان‌بندی وجود ندارد.",
+  InstallmentPlanNotFound: "برنامه اقساط فعال یافت نشد.",
+  InstallmentAllocationRequired:
+    "برنامه اقساط و روش تخصیص واریزی را انتخاب کنید؛ برای برنامه حساب کلی، مقصد را حساب کلی قرار دهید.",
+  InstallmentInvoiceMismatch:
+    "مقصد واریزی باید با فاکتور یا حساب کلی برنامه اقساط یکسان باشد.",
   InvalidInstallmentCount: "تعداد اقساط خارج از محدوده مجاز است.",
   PriceOutOfRange: "قیمت محاسبه‌شده از محدوده مبلغ ریالی مجاز بیشتر است.",
   CustomerChanged:

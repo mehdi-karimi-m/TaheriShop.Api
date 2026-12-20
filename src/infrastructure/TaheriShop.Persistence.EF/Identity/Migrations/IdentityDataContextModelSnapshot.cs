@@ -609,6 +609,124 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                     b.ToTable("AllocationReleases");
                 });
 
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentDue", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("InstallmentDues");
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentPaymentAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<Guid>("DueId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("PaymentId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DueId");
+
+                    b.HasIndex("PaymentId");
+
+                    b.ToTable("InstallmentPaymentAllocations");
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal>("Principal")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.ToTable("InstallmentPlans");
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentPlanCancellation", b =>
+                {
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("PlanId");
+
+                    b.HasIndex("ActorId");
+
+                    b.ToTable("InstallmentPlanCancellations");
+                });
+
             modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.PaymentAllocation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1056,6 +1174,65 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentDue", b =>
+                {
+                    b.HasOne("TaheriShop.Persistence.EF.Finance.InstallmentPlan", null)
+                        .WithMany("Dues")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentPaymentAllocation", b =>
+                {
+                    b.HasOne("TaheriShop.Persistence.EF.Finance.InstallmentDue", null)
+                        .WithMany()
+                        .HasForeignKey("DueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentPlan", b =>
+                {
+                    b.HasOne("TaheriShop.Persistence.EF.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Persistence.EF.Customers.CustomerRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentPlanCancellation", b =>
+                {
+                    b.HasOne("TaheriShop.Persistence.EF.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Persistence.EF.Finance.InstallmentPlan", null)
+                        .WithOne()
+                        .HasForeignKey("TaheriShop.Persistence.EF.Finance.InstallmentPlanCancellation", "PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.PaymentAllocation", b =>
                 {
                     b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
@@ -1092,6 +1269,11 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
             modelBuilder.Entity("TaheriShop.Domain.Account", b =>
                 {
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentPlan", b =>
+                {
+                    b.Navigation("Dues");
                 });
 #pragma warning restore 612, 618
         }

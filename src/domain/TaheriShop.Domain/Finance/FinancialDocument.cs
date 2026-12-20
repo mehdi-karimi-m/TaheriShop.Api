@@ -2,7 +2,7 @@ using TaheriShop.Framework.Domain.Common;
 
 namespace TaheriShop.Domain.Finance;
 
-public enum FinancialDocumentKind { Invoice = 1, Payment = 2, Adjustment = 3, Reversal = 4 }
+public enum FinancialDocumentKind { Invoice = 1, Payment = 2, Adjustment = 3, Reversal = 4, Return = 5 }
 
 public sealed class FinancialDocument : AggregateRoot<long>
 {
@@ -27,6 +27,7 @@ public sealed class FinancialDocument : AggregateRoot<long>
     {
         if (operationId == Guid.Empty || transactionId == Guid.Empty || actorId == Guid.Empty || customerId <= 0 || accountId <= 0 || !Enum.IsDefined(kind)) throw new ArgumentException("Invalid document identity.");
         RequireWholeRials(signedAmount);
+        if (kind == FinancialDocumentKind.Return && signedAmount < 0) throw new ArgumentException("Invalid return amount.");
         if (kind == FinancialDocumentKind.Invoice && signedAmount > 0 || kind == FinancialDocumentKind.Payment && signedAmount <= 0 || kind == FinancialDocumentKind.Adjustment && signedAmount == 0) throw new ArgumentException("Invalid document amount direction.");
         if (occurredAtUtc.Kind != DateTimeKind.Utc || recordedAtUtc.Kind != DateTimeKind.Utc || occurredAtUtc > recordedAtUtc) throw new ArgumentException("Occurrence must be a past or current UTC instant.");
         if (reason.Length > 1000 || (kind is FinancialDocumentKind.Adjustment or FinancialDocumentKind.Reversal) && string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A correction reason is required.");

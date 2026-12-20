@@ -12,7 +12,7 @@ using TaheriShop.Persistence.EF.Identity;
 
 namespace TaheriShop.WebApi.IntegrationTests;
 
-public sealed class FinancialPostingTests
+public sealed partial class FinancialPostingTests
 {
     private static async Task<(AuthenticationFactory factory, long customer, long product)> Setup()
     {

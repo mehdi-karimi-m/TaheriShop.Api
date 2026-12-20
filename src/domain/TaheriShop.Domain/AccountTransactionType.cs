@@ -7,5 +7,6 @@ public enum AccountTransactionType
     Reversal = 3,
     Invoice = 4,
     Payment = 5,
-    Adjustment = 6
+    Adjustment = 6,
+    Return = 7
 }

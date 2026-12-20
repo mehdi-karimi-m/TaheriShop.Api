@@ -14,7 +14,7 @@ namespace TaheriShop.WebApi.Controllers;
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class FinancialDocumentsController(IdentityDataContext db, FinancialPostingService posting,
-    FinancialQueries queries, IAuthorizationService authorization) : ControllerBase
+    FinancialQueries queries, InstallmentService installments, IAuthorizationService authorization) : ControllerBase
 {
     private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     private async Task<bool> Can(string permission) => (await authorization.AuthorizeAsync(User, permission)).Succeeded;
@@ -42,6 +42,28 @@ public sealed class FinancialDocumentsController(IdentityDataContext db, Financi
     [HttpPost("api/finance/reversals")]
     [Authorize(Policy = UserPermissions.CorrectTransactions)]
     public Task<IActionResult> Reverse(ReversalRequest r, CancellationToken ct) => Handle(async () => await Result(await posting.ReverseAsync(r, ActorId, ct)));
+    [HttpPost("api/finance/returns")]
+    [Authorize(Policy = UserPermissions.ManageReturns)]
+    public Task<IActionResult> Return(ReturnRequest r, CancellationToken ct) => Handle(async () => await Result(await posting.ReturnAsync(r, ActorId, ct)));
+    [HttpPost("api/finance/installment-plans")]
+    [Authorize(Policy = UserPermissions.ManageInstallments)]
+    public Task<IActionResult> CreatePlan(InstallmentPlanRequest r, CancellationToken ct) => Handle(async () => Ok(new { id = await installments.CreateAsync(r, ActorId, ct) }));
+    [HttpPost("api/finance/installment-plans/{id:guid}/cancel")]
+    [Authorize(Policy = UserPermissions.ManageInstallments)]
+    public Task<IActionResult> CancelPlan(Guid id, CancelInstallmentPlanRequest r, CancellationToken ct) => Handle(async () => { await installments.CancelAsync(id, r.Reason, ActorId, ct); return Ok(); });
+    [HttpGet("api/finance/customers/{customerId:long}/payment-plans")]
+    [Authorize(Policy = UserPermissions.RecordPayments)]
+    public async Task<IActionResult> PaymentPlans(long customerId, CancellationToken ct)
+    {
+        var plans = await db.InstallmentPlans.AsNoTracking().Include(p => p.Dues).Where(p => p.CustomerId == customerId && !db.InstallmentPlanCancellations.Any(c => c.PlanId == p.Id)).ToArrayAsync(ct);
+        return Ok(plans.Select(p => new { p.Id, invoiceId = p.InvoiceId?.ToString(), cancelled = false, dues = p.Dues.OrderBy(d => d.Number).Select(d => new { d.Id, d.Number }) }));
+    }
+    [HttpGet("api/finance/customers/{customerId:long}/installment-plans")]
+    [Authorize(Policy = UserPermissions.ViewCustomerAccounts)]
+    public Task<IActionResult> Plans(long customerId, CancellationToken ct) => Handle(async () => Ok(await installments.ListAsync(customerId, ct)));
+    [HttpGet("api/my/installment-plans")]
+    [Authorize(Roles = UserRoles.Customer)]
+    public Task<IActionResult> OwnPlans(CancellationToken ct) => Handle(async () => { var id = await OwnId(ct); return id.HasValue ? Ok(await installments.ListAsync(id.Value, ct)) : NotFound(); });
     private async Task<IActionResult> Result(PostedDocumentResult r) => Ok(new
     {
         r.Id,
@@ -52,7 +74,7 @@ public sealed class FinancialDocumentsController(IdentityDataContext db, Financi
     [HttpGet("api/finance/customers")]
     public async Task<IActionResult> Customers([FromQuery] string? search, CancellationToken ct)
     {
-        if (!await Can(UserPermissions.CreateInvoices) && !await Can(UserPermissions.RecordPayments) && !await Can(UserPermissions.CorrectTransactions)) return Forbid();
+        if (!await Can(UserPermissions.CreateInvoices) && !await Can(UserPermissions.RecordPayments) && !await Can(UserPermissions.CorrectTransactions) && !await Can(UserPermissions.ManageReturns) && !await Can(UserPermissions.ManageInstallments)) return Forbid();
         if (string.IsNullOrWhiteSpace(search) || search.Length > 200) return BadRequest();
         var term = search.Trim(); var phone = TaheriShop.Infrastructure.Identity.Authentication.MobileNumber.Normalize(term) ?? term;
         var rows = await (from c in db.Customers.AsNoTracking()

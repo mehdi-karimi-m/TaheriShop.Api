@@ -136,3 +136,4 @@ TaheriShop.Api
 ├── DTOs
 ├── Middleware
 └── ...
+Return and installment behavior: [workflow and integrity rules](docs/returns-and-installments.md).

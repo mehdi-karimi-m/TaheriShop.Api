@@ -95,13 +95,14 @@ const label = (kind: string) =>
     Payment: "واریزی",
     Adjustment: "اصلاحیه حساب",
     Reversal: "برگشت سند",
+    Return: "مرجوعی",
   })[kind] ?? "سند";
 const today = () => dayText(persianDay(new Date(), businessTimeZone));
 function useAccess() {
   const { user } = useSession();
   return (permission: string) => user!.permissions.includes(permission);
 }
-function FinanceLinks({ customerId = "" }: { customerId?: string }) {
+export function FinanceLinks({ customerId = "" }: { customerId?: string }) {
   const can = useAccess();
   const suffix = customerId ? `?customerId=${customerId}` : "";
   return (
@@ -114,6 +115,16 @@ function FinanceLinks({ customerId = "" }: { customerId?: string }) {
       {can("payments.record") && (
         <Link className="secondary" to={`/finance/payments/new${suffix}`}>
           ثبت واریزی
+        </Link>
+      )}
+      {can("returns.manage") && (
+        <Link className="secondary" to="/finance/returns/new">
+          ثبت مرجوعی
+        </Link>
+      )}
+      {can("customer-accounts.view") && (
+        <Link className="secondary" to={`/finance/installments${suffix}`}>
+          مدیریت اقساط
         </Link>
       )}
       {can("transactions.correct") && (
@@ -132,7 +143,7 @@ function FinanceLinks({ customerId = "" }: { customerId?: string }) {
     </nav>
   );
 }
-function CustomerPicker({
+export function CustomerPicker({
   value,
   onChange,
 }: {
@@ -205,15 +216,17 @@ function CustomerPicker({
     </section>
   );
 }
-function usePosting(path: string) {
+export function usePosting(path: string) {
   const newPath =
     path === "/finance/invoices"
       ? "/finance/invoices/new"
       : path === "/finance/payments"
         ? "/finance/payments/new"
-        : path === "/finance/adjustments"
-          ? "/finance/adjustments/new"
-          : null;
+        : path === "/finance/returns"
+          ? "/finance/returns/new"
+          : path === "/finance/adjustments"
+            ? "/finance/adjustments/new"
+            : null;
   const can = useAccess();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -712,6 +725,23 @@ export function NewPayment() {
   const [occurred, setOccurred] = useState(today);
   const [amount, setAmount] = useState("");
   const [invoice, setInvoice] = useState(params.get("invoiceId") ?? "");
+  const [plans, setPlans] = useState<import("./ReturnsInstallments").Plan[]>(
+    [],
+  );
+  const [planId, setPlanId] = useState("");
+  const [dueId, setDueId] = useState("");
+  useEffect(() => {
+    setPlanId("");
+    setDueId("");
+    setPlans([]);
+    if (customer)
+      api
+        .get<import("./ReturnsInstallments").Plan[]>(
+          `/finance/customers/${customer}/${can("customer-accounts.view") ? "installment-plans" : "payment-plans"}`,
+        )
+        .then(setPlans)
+        .catch((e) => setError(message(e)));
+  }, [customer]);
   const [invoices, setInvoices] = useState<
     { id: string; outstanding: string }[]
   >([]);
@@ -777,6 +807,8 @@ export function NewPayment() {
       occurredAtUtc: instant,
       amount,
       invoiceId: invoice || null,
+      installmentPlanId: planId || null,
+      installmentDueId: dueId || null,
       method,
       reference,
       reason,
@@ -884,9 +916,74 @@ export function NewPayment() {
             </>
           ) : (
             <p>
-              واریزی در حساب کلی ثبت می‌شود؛ مشاهده فاکتورها نیازمند مجوز مشاهده
-              حساب است.
+              واریزی در حساب کلی یا برنامه اقساط انتخاب‌شده ثبت می‌شود؛ مشاهده
+              مبالغ فاکتورها نیازمند مجوز مشاهده حساب است.
             </p>
+          )}
+          {plans.some(
+            (p) =>
+              !p.cancelled &&
+              (!can("customer-accounts.view") ||
+                (p.invoiceId ?? "") === invoice),
+          ) && (
+            <>
+              <label className="field">
+                برنامه اقساط
+                <select
+                  aria-label="برنامه اقساط"
+                  value={planId}
+                  onChange={(e) => {
+                    setPlanId(e.target.value);
+                    if (!can("customer-accounts.view"))
+                      setInvoice(
+                        plans.find((p) => p.id === e.target.value)?.invoiceId ??
+                          "",
+                      );
+                    setDueId("");
+                  }}
+                  required
+                >
+                  <option value="">برنامه اقساط را انتخاب کنید</option>
+                  {plans
+                    .filter(
+                      (p) =>
+                        !p.cancelled &&
+                        (!can("customer-accounts.view") ||
+                          (p.invoiceId ?? "") === invoice),
+                    )
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.invoiceId
+                          ? `اقساط فاکتور ${p.invoiceId}`
+                          : "اقساط حساب کلی"}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {planId && (
+                <label className="field">
+                  تخصیص قسط
+                  <select
+                    aria-label="تخصیص قسط"
+                    value={dueId}
+                    onChange={(e) => setDueId(e.target.value)}
+                  >
+                    <option value="">تخصیص خودکار به قدیمی‌ترین سررسید</option>
+                    {plans
+                      .find((p) => p.id === planId)
+                      ?.dues.filter((d) => d.remaining !== "0")
+                      .map((d) => (
+                        <option key={d.id} value={d.id}>
+                          قسط {d.number}
+                          {d.remaining !== undefined
+                            ? `؛ مانده ${rial(d.remaining)} ریال`
+                            : ""}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
+            </>
           )}
           <p className="ledger-note">
             تخصیص از مانده فاکتور بیشتر نمی‌شود؛ مبلغ اضافه در حساب مشتری باقی
@@ -1095,11 +1192,13 @@ export function Documents({ own = false }: { own?: boolean }) {
               onChange={(e) => setKind(e.target.value)}
             >
               <option value="">همه اسناد</option>
-              {["Invoice", "Payment", "Adjustment", "Reversal"].map((k) => (
-                <option value={k} key={k}>
-                  {label(k)}
-                </option>
-              ))}
+              {["Invoice", "Payment", "Return", "Adjustment", "Reversal"].map(
+                (k) => (
+                  <option value={k} key={k}>
+                    {label(k)}
+                  </option>
+                ),
+              )}
             </select>
           </label>
           <button className="secondary">اعمال فیلتر</button>
@@ -1241,6 +1340,37 @@ export function DocumentDetail({ own = false }: { own?: boolean }) {
           >
             بازگشت به اسناد مشتری
           </Link>
+          {!own && doc.kind === "Invoice" && !doc.reversedById && (
+            <nav className="catalog-navigation">
+              {can("returns.manage") && (
+                <Link
+                  className="secondary"
+                  to={`/finance/returns/new?invoiceId=${doc.id}`}
+                >
+                  ثبت مرجوعی این فاکتور
+                </Link>
+              )}
+              {can("installments.manage") && (
+                <Link
+                  className="secondary"
+                  to={`/finance/installments?customerId=${doc.customerId}&invoiceId=${doc.id}`}
+                >
+                  تنظیم اقساط این فاکتور
+                </Link>
+              )}
+            </nav>
+          )}
+          {doc.kind === "Return" && (
+            <section className="card">
+              <p>مرجوعی فاکتور شماره {doc.snapshot.invoiceId}</p>
+              {doc.snapshot.lines.map((l: any) => (
+                <p key={l.lineIndex}>
+                  محصول {l.productName}؛ تعداد {l.quantity}؛ مبلغ{" "}
+                  {rial(l.amount)} ریال
+                </p>
+              ))}
+            </section>
+          )}
           <section className="card finance-document">
             <dl className="details-grid">
               <div>
@@ -1372,6 +1502,7 @@ export function DocumentDetail({ own = false }: { own?: boolean }) {
             {!own &&
               doc.reversedById &&
               !doc.replacedById &&
+              doc.kind !== "Return" &&
               can("transactions.correct") &&
               can(
                 doc.kind === "Invoice"

@@ -316,3 +316,196 @@ test("invoice form and preview fit the mobile RTL viewport", async ({
     fullPage: true,
   });
 });
+
+test("return posts selected invoice quantities with a Persian occurrence date", async ({
+  page,
+}) => {
+  const calls = await fixture(page, "SuperAdmin", [
+    ...permissions,
+    "returns.manage",
+  ]);
+  await page.route("**/api/finance/returns", (route) => {
+    calls.push({
+      path: "/finance/returns",
+      method: "POST",
+      body: route.request().postDataJSON(),
+    });
+    return route.fulfill({
+      json: { id: "74", balanceAfter: "0", replayed: false },
+    });
+  });
+  await page.goto("/panel/finance/returns/new?invoiceId=71");
+  await page
+    .getByLabel("تعداد مرجوعی عطر آزمایشی؛ تعداد خرید 1", { exact: true })
+    .fill("1");
+  await page.getByLabel("تاریخ مرجوعی", { exact: true }).fill("۱۴۰۵/۰۹/۲۷");
+  await page.getByLabel("دلیل مرجوعی", { exact: true }).fill("مرجوعی آزمایشی");
+  await page
+    .getByRole("button", { name: "ثبت نهایی مرجوعی", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("سند شماره 74 ثبت شد");
+  const sent = calls.find((c) => c.path === "/finance/returns")!.body;
+  expect(sent.lines).toEqual([{ lineIndex: 0, quantity: 1 }]);
+  expect(sent.customerId).toBe("42");
+  expect(sent.occurredAtUtc).toBe("2026-12-17T20:30:00.000Z");
+});
+
+test("installment plan sends Persian calendar components without changing the existing debt", async ({
+  page,
+}) => {
+  const calls = await fixture(page, "SuperAdmin", [
+    ...permissions,
+    "installments.manage",
+  ]);
+  await page.route("**/api/finance/customers/42/installment-plans", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.route("**/api/finance/installment-plans", (route) => {
+    calls.push({
+      path: "/finance/installment-plans",
+      method: "POST",
+      body: route.request().postDataJSON(),
+    });
+    return route.fulfill({ json: { id: "synthetic-plan" } });
+  });
+  await page.goto("/panel/finance/installments?customerId=42&invoiceId=71");
+  await page.getByLabel("تعداد اقساط", { exact: true }).fill("3");
+  await page.getByLabel("اولین سررسید", { exact: true }).fill("۱۴۰۵/۱۲/۲۹");
+  await page
+    .getByLabel("دلیل تنظیم برنامه", { exact: true })
+    .fill("برنامه آزمایشی");
+  await page
+    .getByRole("button", { name: "ثبت برنامه اقساط", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "مانده حساب تغییری نکرد" }),
+  ).toBeVisible();
+  expect(
+    calls.find((c) => c.path === "/finance/installment-plans")!.body,
+  ).toMatchObject({
+    customerId: "42",
+    invoiceId: "71",
+    period: "Monthly",
+    count: 3,
+    firstDueAtUtc: "2027-03-19T20:30:00.000Z",
+  });
+});
+
+test("customer sees installment dates in Persian and cannot create plans", async ({
+  page,
+}) => {
+  await fixture(page, "Customer", []);
+  await page.route("**/api/my/installment-plans", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "plan",
+          invoiceId: "71",
+          period: "Monthly",
+          principal: "100",
+          cancelled: false,
+          dues: [
+            {
+              id: "due",
+              number: 1,
+              dueAtUtc: "2027-03-20T20:30:00Z",
+              amount: "100",
+              paid: "20",
+              remaining: "80",
+              overdue: false,
+              payments: [{ documentId: "72", amount: "20" }],
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  await page.goto("/panel/my/installments");
+  await expect(
+    page.getByRole("heading", { name: "اقساط من", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("cell", { name: /تاریخ/ })).toContainText("۱۴۰۶");
+  await expect(
+    page.getByRole("button", { name: "ثبت برنامه اقساط" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "واریزی شماره 72" }),
+  ).toHaveAttribute("href", "/panel/my/documents/72");
+});
+
+test("uncertain installment creation locks edits and retries the identical request", async ({
+  page,
+}) => {
+  await fixture(page, "SuperAdmin", [...permissions, "installments.manage"]);
+  await page.route("**/api/finance/customers/42/installment-plans", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  const requests: any[] = [];
+  await page.route("**/api/finance/installment-plans", (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill(
+      requests.length === 1
+        ? { status: 500, json: { error: "UnexpectedError" } }
+        : { json: { id: "synthetic-plan" } },
+    );
+  });
+  await page.goto("/panel/finance/installments?customerId=42");
+  await page
+    .getByLabel("دلیل تنظیم برنامه", { exact: true })
+    .fill("برنامه آزمایشی");
+  await page
+    .getByRole("button", { name: "ثبت برنامه اقساط", exact: true })
+    .click();
+  await expect(page.getByLabel("تعداد اقساط", { exact: true })).toBeDisabled();
+  await page
+    .getByRole("button", { name: "تلاش دوباره برای همان برنامه", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "مانده حساب تغییری نکرد" }),
+  ).toBeVisible();
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toEqual(requests[1]);
+});
+
+test("receipt allocation can select a particular installment", async ({
+  page,
+}) => {
+  const calls = await fixture(page);
+  await page.route("**/api/finance/customers/42/installment-plans", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "00000000-0000-0000-0000-000000000001",
+          invoiceId: "71",
+          cancelled: false,
+          dues: [
+            {
+              id: "00000000-0000-0000-0000-000000000002",
+              number: 2,
+              remaining: "60",
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  await page.goto("/panel/finance/payments/new?customerId=42&invoiceId=71");
+  await page.getByLabel("مبلغ واریزی به ریال", { exact: true }).fill("40");
+  await page
+    .getByLabel("برنامه اقساط", { exact: true })
+    .selectOption("00000000-0000-0000-0000-000000000001");
+  await page
+    .getByLabel("تخصیص قسط", { exact: true })
+    .selectOption("00000000-0000-0000-0000-000000000002");
+  await page
+    .getByRole("button", { name: "ثبت نهایی واریزی", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("ثبت شد");
+  expect(calls.find((c) => c.path === "/finance/payments")!.body).toMatchObject(
+    {
+      installmentPlanId: "00000000-0000-0000-0000-000000000001",
+      installmentDueId: "00000000-0000-0000-0000-000000000002",
+      invoiceId: "71",
+    },
+  );
+});
