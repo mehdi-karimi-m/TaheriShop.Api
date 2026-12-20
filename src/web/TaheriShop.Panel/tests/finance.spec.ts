@@ -509,3 +509,121 @@ test("receipt allocation can select a particular installment", async ({
     },
   );
 });
+
+test("money inputs group twenty-digit rials and preserve exact raw API values", async ({
+  page,
+}) => {
+  const calls = await fixture(page);
+  await page.goto("/panel/finance/payments/new?customerId=42");
+  const amount = page.getByLabel("مبلغ واریزی به ریال", { exact: true });
+  await amount.fill("۱۲۳۴۵۶۷۸۹۰۱۲۳۴۵۶۷۸۹۰");
+  await expect(amount).toHaveValue("12,345,678,901,234,567,890");
+  await page
+    .getByRole("button", { name: "ثبت نهایی واریزی", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("ثبت شد");
+  expect(calls.find((c) => c.path === "/finance/payments")!.body.amount).toBe(
+    "12345678901234567890",
+  );
+});
+
+test("money grouping keeps middle editing and deletion around separators usable", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.goto("/panel/finance/payments/new?customerId=42");
+  const amount = page.getByLabel("مبلغ واریزی به ریال", { exact: true });
+  await amount.fill("12345");
+  await expect(amount).toHaveValue("12,345");
+  await amount.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 2));
+  await amount.press("Delete");
+  await expect(amount).toHaveValue("1,245");
+  await amount.fill("12345");
+  await amount.evaluate((el: HTMLInputElement) => el.setSelectionRange(3, 3));
+  await amount.press("Backspace");
+  await expect(amount).toHaveValue("1,345");
+  await amount.fill("1,234,567");
+  await expect(amount).toHaveValue("1,234,567");
+});
+
+test("customer suggestions begin at three characters and support ten results and keyboard selection", async ({
+  page,
+}) => {
+  await fixture(page);
+  const queries: string[] = [];
+  await page.route("**/api/suggestions/finance-customers?**", (route) => {
+    queries.push(new URL(route.request().url()).searchParams.get("search")!);
+    return route.fulfill({
+      json: Array.from({ length: 10 }, (_, i) => ({
+        id: String(42 + i),
+        label: i === 0 ? "مهرداد مهدوی" : `مهدی آزمایشی ${i}`,
+        detail: `synthetic-${i}`,
+      })),
+    });
+  });
+  await page.goto("/panel/finance");
+  const search = page.getByLabel("جستجوی نام، همراه یا کد مشتری", {
+    exact: true,
+  });
+  await search.fill("مه");
+  await page.waitForTimeout(350);
+  expect(queries).toHaveLength(0);
+  await search.fill("مهد");
+  await expect(page.getByRole("option").filter({ hasText: /مهد/ })).toHaveCount(
+    10,
+  );
+  await search.press("ArrowDown");
+  await search.press("Enter");
+  await expect(page.getByLabel("انتخاب مشتری", { exact: true })).toHaveValue(
+    "42",
+  );
+  await expect(search).toHaveValue("مهرداد مهدوی");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+});
+
+test("old suggestion responses never replace newer input and Escape closes the list", async ({
+  page,
+}) => {
+  await fixture(page);
+  let release: (() => void) | undefined;
+  let firstSeen = false;
+  await page.route("**/api/suggestions/finance-customers?**", async (route) => {
+    const term = new URL(route.request().url()).searchParams.get("search");
+    if (term === "مهد") {
+      firstSeen = true;
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return route.fulfill({ json: [{ id: "42", label: "مهدی قدیمی" }] });
+    }
+    return route.fulfill({ json: [{ id: "43", label: "مهرداد تازه" }] });
+  });
+  await page.goto("/panel/finance");
+  const search = page.getByLabel("جستجوی نام، همراه یا کد مشتری", {
+    exact: true,
+  });
+  await search.fill("مهد");
+  await expect.poll(() => firstSeen).toBeTruthy();
+  await search.fill("مهر");
+  await expect(page.getByRole("option", { name: "مهرداد تازه" })).toBeVisible();
+  release!();
+  await expect(page.getByRole("option", { name: "مهدی قدیمی" })).toHaveCount(0);
+  await search.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+});
+
+test("choosing a product suggestion adds the exact invoice product", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.route("**/api/suggestions/invoice-products?**", (route) =>
+    route.fulfill({ json: [{ id: "21", label: "عطر آزمایشی" }] }),
+  );
+  await page.goto("/panel/finance/invoices/new?customerId=42");
+  const search = page.getByLabel("جستجوی محصول فاکتور", { exact: true });
+  await search.fill("عطر");
+  await page.getByRole("option", { name: "عطر آزمایشی", exact: true }).click();
+  await expect(
+    page.getByLabel("قیمت نقدی موردی ردیف 1", { exact: true }),
+  ).toBeVisible();
+});

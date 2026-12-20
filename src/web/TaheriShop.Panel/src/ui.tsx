@@ -1,3 +1,4 @@
+import { MoneyInput } from "./components/MoneyInput";
 import { formatPersianDateTime as date } from "./persianDate";
 import {
   useId,
@@ -9,17 +10,23 @@ import { Eye, EyeOff, LoaderCircle, ShieldCheck } from "lucide-react";
 export function Field({
   label,
   hint,
+  money = false,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  money?: boolean;
+}) {
   const generatedId = useId();
   const id = props.id ?? generatedId;
+  const Input = money ? MoneyInput : "input";
   return (
     <div className="field">
       <label htmlFor={id}>
         {label}
         {props.required && <em aria-hidden="true"> *</em>}
       </label>
-      <input
+      <Input
         {...props}
         id={id}
         aria-label={label}

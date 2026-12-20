@@ -1,3 +1,4 @@
+import { SearchField } from "../components/SearchField";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Link,
@@ -176,7 +177,13 @@ export function Products() {
           setTerm(search.trim());
         }}
       >
-        <Field
+        <SearchField
+          source="staff-products"
+          onChoose={(s) => {
+            setSearch(s.label);
+            setTerm(s.label);
+            setPage(1);
+          }}
           label="جستجوی محصول"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -427,6 +434,7 @@ export function ProductEditor() {
                 hint="واژه‌های فارسی یا انگلیسی را با خط تیره جدا کنید؛ مانند عطر-طاهری."
               />
               <Field
+                money
                 label="قیمت نقدی به ریال"
                 required
                 inputMode="numeric"
@@ -962,7 +970,12 @@ export function CatalogPricing() {
           className="catalog-search"
           onSubmit={(e) => void findCustomers(e)}
         >
-          <Field
+          <SearchField
+            source="pricing-customers"
+            onChoose={(s) => {
+              setCustomerSearch(s.label);
+              setCustomerId(s.id);
+            }}
             label="جستجوی نام یا همراه مشتری"
             value={customerSearch}
             onChange={(e) => setCustomerSearch(e.target.value)}
@@ -991,7 +1004,12 @@ export function CatalogPricing() {
         {customerId && overrides && (
           <form onSubmit={(e) => void saveOverride(e)}>
             <fieldset disabled={busy}>
-              <Field
+              <SearchField
+                source="pricing-products"
+                onChoose={(s) => {
+                  setProductSearch(s.label);
+                  setProductId(s.id);
+                }}
                 label="جستجوی محصول برای درصد اختصاصی"
                 value={productSearch}
                 onChange={(e) => setProductSearch(e.target.value)}

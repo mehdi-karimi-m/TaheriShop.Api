@@ -1,14 +1,8 @@
+import { SearchField } from "../components/SearchField";
 import { PersianDatePicker } from "../components/PersianDatePicker";
 import { formatAuditDetails, persianDateTimeUtc } from "../persianDate";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Search,
-  Settings2,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Settings2, X } from "lucide-react";
 import { api, message } from "../api";
 import {
   Busy,
@@ -195,7 +189,9 @@ export function Users() {
     setLoading(true);
     setError("");
     api
-      .get<User[]>(`/admin/users?page=${page}`)
+      .get<User[]>(
+        `/admin/users?page=${page}&search=${encodeURIComponent(query)}`,
+      )
       .then((data) => {
         if (active) setUsers(data);
       })
@@ -208,7 +204,7 @@ export function Users() {
     return () => {
       active = false;
     };
-  }, [page, revision]);
+  }, [page, revision, query]);
   const visible = users.filter((user) =>
     `${user.firstName} ${user.lastName} ${user.userName} ${user.mobileNumber}`.includes(
       normalizeDigits(query),
@@ -251,15 +247,17 @@ export function Users() {
         <section className="card">
           <div className="list-toolbar">
             <h2>فهرست کاربران</h2>
-            <label className="search-field">
-              <Search size={18} />
-              <input
-                aria-label="جست‌وجو در کاربران این صفحه"
-                placeholder="جست‌وجو در این صفحه…"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
+            <SearchField
+              label="جست‌وجوی کاربران"
+              source="users"
+              value={query}
+              placeholder="جستجوی نام یا نام کاربری…"
+              onChange={(event) => setQuery(event.target.value)}
+              onChoose={(s) => {
+                setQuery(s.detail ?? s.label);
+                setPage(1);
+              }}
+            />
           </div>
           {loading ? (
             <Busy />

@@ -1,3 +1,4 @@
+import { SearchField } from "../components/SearchField";
 import { PersianDatePicker } from "../components/PersianDatePicker";
 import { startOfPersianDayUtc } from "../persianDate";
 import { useEffect, useState, type FormEvent } from "react";
@@ -271,7 +272,12 @@ export function Customers() {
             setPage(1);
           }}
         >
-          <Field
+          <SearchField
+            source="customers"
+            onChoose={(s) => {
+              setTerm(s.label);
+              navigate(`/customers/${s.id}`);
+            }}
             label="جست‌وجوی مشتری"
             placeholder="نام، نام کاربری، شماره همراه یا کد مشتری"
             value={term}
@@ -488,6 +494,7 @@ export function NewCustomer() {
             </p>
             <div className="form-grid">
               <Field
+                money
                 label="مبلغ اول دوره (ریال)"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}

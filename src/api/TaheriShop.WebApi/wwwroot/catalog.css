@@ -297,3 +297,4 @@ input {
     width: 100%;
   }
 }
+.autocomplete-field{position:relative;flex:1;min-width:0}.autocomplete-field input{width:100%;box-sizing:border-box}.search-suggestions{position:absolute;inset-inline:0;top:100%;z-index:20;margin:0;padding:.3rem;list-style:none;background:#fff;border:1px solid #c8d3b6;border-radius:.5rem;box-shadow:0 .4rem 1rem #25311322;max-height:22rem;overflow:auto;direction:rtl}.search-suggestions [role=option]{padding:.65rem;cursor:pointer;text-align:right;overflow-wrap:anywhere}.search-suggestions [role=option]:hover,.search-suggestions [aria-selected=true]{background:#e8eedc}
