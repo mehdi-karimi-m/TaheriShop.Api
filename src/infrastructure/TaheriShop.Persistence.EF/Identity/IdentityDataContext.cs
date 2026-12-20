@@ -31,6 +31,10 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     public DbSet<CatalogPricingSettings> CatalogPricingSettings => Set<CatalogPricingSettings>();
     public DbSet<CustomerPriceOverride> CustomerPriceOverrides => Set<CustomerPriceOverride>();
 
+    public DbSet<InstallmentPlan> InstallmentPlans => Set<InstallmentPlan>();
+    public DbSet<InstallmentPlanCancellation> InstallmentPlanCancellations => Set<InstallmentPlanCancellation>();
+    public DbSet<InstallmentDue> InstallmentDues => Set<InstallmentDue>();
+    public DbSet<InstallmentPaymentAllocation> InstallmentPaymentAllocations => Set<InstallmentPaymentAllocation>();
     public DbSet<FinancialDocument> FinancialDocuments => Set<FinancialDocument>();
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
     public DbSet<AllocationRelease> AllocationReleases => Set<AllocationRelease>();
@@ -88,7 +92,7 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     private void ProtectFinancialHistory()
     {
         ChangeTracker.DetectChanges();
-        if (ChangeTracker.Entries().Any(entry => entry.Entity is FinancialDocument or PaymentAllocation or AllocationRelease &&
+        if (ChangeTracker.Entries().Any(entry => entry.Entity is FinancialDocument or PaymentAllocation or AllocationRelease or InstallmentPlan or InstallmentDue or InstallmentPlanCancellation or InstallmentPaymentAllocation &&
             entry.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Posted documents and allocation history are immutable.");
         if (ChangeTracker.Entries<AccountTransaction>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
@@ -102,6 +106,22 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
             if (transaction is null || account?.CustomerId != source.CustomerId || transaction.Entity.Amount != source.SignedAmount ||
                 transaction.Entity.OccurredOn != source.OccurredAtUtc)
                 throw new InvalidOperationException("A posted source document requires its own matching new account entry.");
+        }
+        foreach (var plan in ChangeTracker.Entries<InstallmentPlan>().Where(e => e.State == EntityState.Added))
+        {
+            FinancialDocument.RequireWholeRials(plan.Entity.Principal);
+            if (plan.Entity.Principal <= 0 || plan.Entity.Dues.Count == 0 || plan.Entity.Dues.Sum(d => d.Amount) != plan.Entity.Principal)
+                throw new InvalidOperationException("Installments must exactly partition their existing principal.");
+        }
+        foreach (var due in ChangeTracker.Entries<InstallmentDue>().Where(e => e.State == EntityState.Added))
+        {
+            FinancialDocument.RequireWholeRials(due.Entity.Amount);
+            if (due.Entity.Amount < 0 || due.Entity.DueAtUtc.Kind != DateTimeKind.Utc) throw new InvalidOperationException("Invalid installment amount or date.");
+        }
+        foreach (var allocation in ChangeTracker.Entries<InstallmentPaymentAllocation>().Where(e => e.State == EntityState.Added))
+        {
+            FinancialDocument.RequireWholeRials(allocation.Entity.Amount);
+            if (allocation.Entity.Amount <= 0) throw new InvalidOperationException("Installment allocations must be positive.");
         }
         foreach (var allocation in ChangeTracker.Entries<PaymentAllocation>().Where(entry => entry.State == EntityState.Added))
         {

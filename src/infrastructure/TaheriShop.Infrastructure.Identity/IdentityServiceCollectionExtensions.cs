@@ -95,6 +95,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<Catalog.CatalogQueries>();
         services.AddScoped<Finance.FinancialPostingService>();
         services.AddScoped<Finance.FinancialQueries>();
+        services.AddScoped<Finance.InstallmentService>();
         services.AddOptions<CaptchaOptions>().Bind(configuration.GetSection("Captcha"))
             .Validate(options => options.Provider is CaptchaService.GoogleProvider or CaptchaService.InternalProvider,
                 "Captcha:Provider must be GoogleRecaptcha or InternalImage.")

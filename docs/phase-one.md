@@ -31,16 +31,17 @@ The public cash-price catalog uses ASP.NET Core Razor; administration and custom
 - [Customer management, SQL Server account persistence and staff/customer statements](customer-accounts.md).
 - [Product/category administration, public Razor catalog and private installment quotations](product-catalog.md).
 - [Invoice/receipt posting, explicit allocation, standalone corrections and linked reversals/replacements](financial-posting.md).
+- [Partial returns, exact original-price credits and invoice/overall installment schedules](returns-and-installments.md).
 
 Customer creation defaults to zero with an optional audited opening balance entered by SuperAdmin. New monetary input is integer rials; legacy precision is reviewed separately during migration. Customer deactivation blocks sign-in without deleting financial history. SMS-protected mobile changes require disabling SMS enrollment first.
 
-The current account read model preserves posting order and original balance snapshots. Financial documents now post atomically against this model; installment schedules and returns remain separate slices. Imported discrepancies are not reconstructed or repaired automatically.
+The current account read model preserves posting order and original balance snapshots. Financial documents now post atomically against this model; return credits and installment schedules retain their source documents and append-only history. Imported discrepancies are not reconstructed or repaired automatically.
 
 ## Questions for subsequent slices
 
 - The treatment of existing Membership credentials during the legacy migration.
-- Due-date generation, grace periods and overdue penalties. Price increases are agreed in [product catalog rules](product-catalog.md); generating schedules remains a separate slice.
-- Partial installment payments, excess payments and allocation order across multiple debts.
+- Grace periods or overdue penalties, if requested later. Schedule generation now follows the approved Persian weekly/monthly rules.
+- Further allocation policies across unrelated debts, if requested later. Selected and oldest-due installment allocation are implemented.
 - Closing/reopening financial periods, if required later. Current posting allows backdated occurrence with unchanged posting order and original balance snapshots.
 - Actor identity, approval permissions and any closing of financial periods.
 - Production deployment environment, persistent image storage and cutover SEO/legacy URL mapping.

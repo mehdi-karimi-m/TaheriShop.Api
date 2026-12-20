@@ -78,6 +78,13 @@ public class Account : AggregateRoot<long>
         Post(transactionId, amount, AccountTransactionType.Payment, occurredOn, reason: reason);
     }
 
+    public void PostReturn(decimal amount, Guid transactionId, DateTime occurredOn, string reason)
+    {
+        Finance.FinancialDocument.RequireWholeRials(amount);
+        if (amount < 0 || string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A return requires a nonnegative amount and reason.");
+        Post(transactionId, amount, AccountTransactionType.Return, occurredOn, reason: reason);
+    }
+
     public void Adjust(decimal signedAmount, Guid transactionId, DateTime occurredOn, string reason)
     {
         Finance.FinancialDocument.RequireWholeRials(signedAmount);

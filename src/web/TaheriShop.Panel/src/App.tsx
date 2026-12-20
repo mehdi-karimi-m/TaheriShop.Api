@@ -53,6 +53,7 @@ import {
   Documents,
   DocumentDetail,
 } from "./pages/Finance";
+import { NewReturn, Installments } from "./pages/ReturnsInstallments";
 function Protected({ admin = false }: { admin?: boolean }) {
   const { user } = useSession();
   if (!user) return <Navigate to="/login" replace />;
@@ -156,6 +157,9 @@ function Layout() {
           </button>
         </div>
         <p className="nav-caption">فضای کار شما</p>
+        {user!.roles.includes("Customer") && (
+          <NavLink to="/my/installments">اقساط من</NavLink>
+        )}
         <nav>
           <NavLink to="/account">
             <Home size={20} />
@@ -415,6 +419,15 @@ function ApplicationRoutes() {
           <Route path="/account" element={<Account />} />
           <Route path="/security" element={<Security />} />
           <Route path="/finance" element={<FinancialDesk />} />
+          <Route
+            path="/finance/returns/new"
+            element={<NewReturn key={formLocation.key} />}
+          />
+          <Route
+            path="/finance/installments"
+            element={<Installments key={formLocation.key} />}
+          />
+          <Route path="/my/installments" element={<Installments own />} />
           <Route
             path="/finance/invoices/new"
             element={<NewInvoice key={formLocation.key} />}

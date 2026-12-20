@@ -5,7 +5,7 @@ using TaheriShop.Persistence.EF.Identity;
 
 namespace TaheriShop.Infrastructure.Identity.Finance;
 
-public sealed class FinancialQueries(IdentityDataContext db)
+public sealed class FinancialQueries(IdentityDataContext db, FinancialPostingService posting)
 {
     public async Task<object> ListAsync(long customerId, int page, string? kind, DateTime? from, DateTime? until, CancellationToken ct)
     {
@@ -46,8 +46,10 @@ public sealed class FinancialQueries(IdentityDataContext db)
         var releases = await db.AllocationReleases.AsNoTracking().Where(r => allocationIds.Contains(r.AllocationId)).ToDictionaryAsync(r => r.AllocationId, r => r.ReversalDocumentId, ct);
         var activeTotal = allocations.Where(a => !releases.ContainsKey(a.Id)).Sum(a => a.Amount);
         var balance = await db.AccountTransactions.AsNoTracking().Where(t => EF.Property<long>(t, "AccountId") == d.AccountId && t.Id == d.TransactionId).Select(t => t.BalanceAfter).SingleAsync(ct);
+        var returned = d.Kind == FinancialDocumentKind.Invoice ? await posting.ReturnedTotalAsync(d.Id, ct) : 0;
         return new
         {
+            returned = FinancialPostingService.Money(returned),
             id = d.Id.ToString(),
             customerId = d.CustomerId.ToString(),
             kind = d.Kind.ToString(),
@@ -63,7 +65,7 @@ public sealed class FinancialQueries(IdentityDataContext db)
             reversesDocumentId = d.ReversesDocumentId?.ToString(),
             replacedById = replacement?.ToString(),
             snapshot = JsonSerializer.Deserialize<JsonElement>(d.SnapshotJson),
-            invoiceOutstanding = d.Kind == FinancialDocumentKind.Invoice ? FinancialPostingService.Money(reverse.HasValue ? 0 : Math.Max(0, -d.SignedAmount - activeTotal)) : null,
+            invoiceOutstanding = d.Kind == FinancialDocumentKind.Invoice ? FinancialPostingService.Money(reverse.HasValue ? 0 : Math.Max(0, -d.SignedAmount - returned - activeTotal)) : null,
             paymentUnallocated = d.Kind == FinancialDocumentKind.Payment ? FinancialPostingService.Money(reverse.HasValue ? 0 : d.SignedAmount - activeTotal) : null,
             allocations = allocations.Select(a => new { a.Id, invoiceId = a.InvoiceDocumentId.ToString(), paymentId = a.PaymentDocumentId.ToString(), amount = FinancialPostingService.Money(a.Amount), releasedById = releases.TryGetValue(a.Id, out var release) ? release.ToString() : null })
         };
@@ -75,6 +77,8 @@ public sealed class FinancialQueries(IdentityDataContext db)
         var count = await query.CountAsync(ct); var docs = await query.OrderByDescending(d => d.Id).Skip((page - 1) * 25).Take(25).ToArrayAsync(ct);
         var ids = docs.Select(d => d.Id).ToArray();
         var allocations = await db.PaymentAllocations.AsNoTracking().Where(a => ids.Contains(a.InvoiceDocumentId) && !db.AllocationReleases.Any(r => r.AllocationId == a.Id)).ToArrayAsync(ct);
+        var returned = new Dictionary<long, decimal>();
+        foreach (var doc in docs) returned[doc.Id] = await posting.ReturnedTotalAsync(doc.Id, ct);
         return new
         {
             page,
@@ -85,7 +89,7 @@ public sealed class FinancialQueries(IdentityDataContext db)
                 id = d.Id.ToString(),
                 d.OccurredAtUtc,
                 total = FinancialPostingService.Money(-d.SignedAmount),
-                outstanding = FinancialPostingService.Money(Math.Max(0, -d.SignedAmount - allocations.Where(a => a.InvoiceDocumentId == d.Id).Sum(a => a.Amount)))
+                outstanding = FinancialPostingService.Money(Math.Max(0, -d.SignedAmount - returned[d.Id] - allocations.Where(a => a.InvoiceDocumentId == d.Id).Sum(a => a.Amount)))
             })
         };
     }

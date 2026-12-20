@@ -977,9 +977,11 @@ export function Statement({ endpoint }: { endpoint: string }) {
                                 ? "افزایش بدهی"
                                 : entry.type === "Invoice"
                                   ? "ثبت فاکتور"
-                                  : entry.type === "Adjustment"
-                                    ? "اصلاحیه حساب"
-                                    : "اصلاحیه برگشت تراکنش"}
+                                  : entry.type === "Return"
+                                    ? "مرجوعی"
+                                    : entry.type === "Adjustment"
+                                      ? "اصلاحیه حساب"
+                                      : "اصلاحیه برگشت تراکنش"}
                           </strong>
                           {entry.documentId && (
                             <small className="block">

@@ -20,7 +20,7 @@ public sealed class FinancialProblem(string code, int status = 400) : Exception(
 }
 public sealed record PostedDocumentResult(string Id, Guid OperationId, string BalanceAfter, bool Replayed);
 
-public sealed class FinancialPostingService(IdentityDataContext db, TimeProvider clock)
+public sealed partial class FinancialPostingService(IdentityDataContext db, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static string Serialize(object value) => JsonSerializer.Serialize(value, JsonOptions);
@@ -110,6 +110,7 @@ public sealed class FinancialPostingService(IdentityDataContext db, TimeProvider
         long? invoiceId = null; decimal allocated = 0;
         return ExecuteAsync("Payment", r.OperationId, r.CustomerId, r.OccurredAtUtc, r, actor, async account =>
         {
+            await ValidatePlanPaymentAsync(r, ct);
             var amount = Amount(r.Amount); if (amount <= 0) throw new FinancialProblem("InvalidRialAmount");
             await ValidateReplacement(r.ReplacesDocumentId, r.CustomerId, FinancialDocumentKind.Payment, ct);
             if (r.InvoiceId.HasValue)
@@ -118,7 +119,7 @@ public sealed class FinancialPostingService(IdentityDataContext db, TimeProvider
                 if (invoice is null) throw new FinancialProblem("InvoiceNotFound", 404);
                 if (await IsReversed(invoice.Id, ct)) throw new FinancialProblem("DocumentAlreadyReversed", 409);
                 var used = await ActiveAllocations.Where(a => a.InvoiceDocumentId == invoice.Id).SumAsync(a => (decimal?)a.Amount, ct) ?? 0;
-                allocated = Math.Min(amount, Math.Max(0, -invoice.SignedAmount - used)); invoiceId = invoice.Id;
+                allocated = Math.Min(amount, Math.Max(0, -invoice.SignedAmount - await ReturnedTotalAsync(invoice.Id, ct) - used)); invoiceId = invoice.Id;
             }
             var transactionId = Guid.NewGuid(); account.RecordPayment(amount, transactionId, r.OccurredAtUtc, r.Reason);
             return new FinancialDocument(r.OperationId, "", r.CustomerId, account.Id, transactionId, FinancialDocumentKind.Payment, amount,
@@ -127,7 +128,7 @@ public sealed class FinancialPostingService(IdentityDataContext db, TimeProvider
         }, async doc =>
         {
             if (invoiceId.HasValue && allocated > 0) db.PaymentAllocations.Add(new PaymentAllocation { PaymentDocumentId = doc.Id, InvoiceDocumentId = invoiceId.Value, Amount = allocated });
-            await Task.CompletedTask;
+            await AllocateInstallmentsAsync(r, doc, ct);
         }, ct);
     }
     public Task<PostedDocumentResult> AdjustmentAsync(AdjustmentRequest r, Guid actor, CancellationToken ct) => ExecuteAsync(
@@ -138,7 +139,7 @@ public sealed class FinancialPostingService(IdentityDataContext db, TimeProvider
             var txId = Guid.NewGuid(); account.Adjust(amount, txId, r.OccurredAtUtc, r.Reason);
             return new FinancialDocument(r.OperationId, "", r.CustomerId, account.Id, txId, FinancialDocumentKind.Adjustment, amount,
                 r.OccurredAtUtc, clock.GetUtcNow().UtcDateTime, actor, r.Reason, "{}", replacesDocumentId: r.ReplacesDocumentId);
-        }, null, ct);
+        }, doc => StopPlansAfterChangeAsync(r.CustomerId, null, actor, "اصلاحیه حساب: " + r.Reason, ct), ct);
     public Task<PostedDocumentResult> ReverseAsync(ReversalRequest r, Guid actor, CancellationToken ct)
     {
         Guid[] allocationIds = [];
@@ -147,11 +148,18 @@ public sealed class FinancialPostingService(IdentityDataContext db, TimeProvider
             var original = await db.FinancialDocuments.SingleOrDefaultAsync(d => d.Id == r.DocumentId && d.CustomerId == r.CustomerId, ct);
             if (original is null) throw new FinancialProblem("DocumentNotFound", 404);
             if (original.Kind == FinancialDocumentKind.Reversal || await IsReversed(original.Id, ct)) throw new FinancialProblem("DocumentAlreadyReversed", 409);
+            if (original.Kind == FinancialDocumentKind.Invoice && (await ActiveReturnsAsync(original.Id, ct)).Length > 0)
+                throw new FinancialProblem("ReverseReturnsFirst", 409);
+            if (original.Kind == FinancialDocumentKind.Return)
+            {
+                var invoiceId = ReturnInvoiceId(original.SnapshotJson);
+                if ((await ActiveReturnsAsync(invoiceId, ct)).Any(d => d.Id > original.Id)) throw new FinancialProblem("ReverseLatestReturnFirst", 409);
+            }
             allocationIds = await ActiveAllocations.Where(a => a.PaymentDocumentId == original.Id || a.InvoiceDocumentId == original.Id).Select(a => a.Id).ToArrayAsync(ct);
             var txId = Guid.NewGuid(); account.ReverseTransaction(original.TransactionId, txId, r.OccurredAtUtc, r.Reason);
             return new FinancialDocument(r.OperationId, "", r.CustomerId, account.Id, txId, FinancialDocumentKind.Reversal, -original.SignedAmount,
                 r.OccurredAtUtc, clock.GetUtcNow().UtcDateTime, actor, r.Reason, Serialize(new { originalKind = original.Kind.ToString(), originalDocumentId = original.Id.ToString() }), reversesDocumentId: original.Id);
-        }, async doc => { db.AllocationReleases.AddRange(allocationIds.Select(id => new AllocationRelease { AllocationId = id, ReversalDocumentId = doc.Id })); await Task.CompletedTask; }, ct);
+        }, async doc => { db.AllocationReleases.AddRange(allocationIds.Select(id => new AllocationRelease { AllocationId = id, ReversalDocumentId = doc.Id })); await StopPlansAfterChangeAsync(r.CustomerId, null, actor, "برگشت سند: " + r.Reason, ct); }, ct);
     }
     private async Task ValidateReplacement(long? id, long customerId, FinancialDocumentKind kind, CancellationToken ct)
     {
