@@ -42,6 +42,7 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
     await context.Response.WriteAsJsonAsync(new { error = context.Response.StatusCode == 503 ? "VerificationServiceUnavailable" : "UnexpectedError" });
 }));
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
+app.UseMiddleware<HomeNetworkAccessMiddleware>();
 app.UseHttpsRedirection();
 app.UseWhen(context => context.Request.Path.StartsWithSegments("/panel"), panel =>
     panel.Use(async (context, next) =>
