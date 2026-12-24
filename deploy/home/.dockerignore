@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!Dockerfile.backup
+!backup-loop.sh
+!publish/
+!publish/**
+publish/App_Data/
+publish/appsettings.*.local.json
+publish/**/*.pfx
+publish/**/*.p12
+publish/**/*.key
+publish/**/*.pem

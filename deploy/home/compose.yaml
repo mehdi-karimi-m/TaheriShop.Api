@@ -1,0 +1,91 @@
+name: taherishop-home
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2025-CU2-ubuntu-24.04
+    container_name: taherishop-home-db
+    restart: unless-stopped
+    cpuset: "0-15"
+    mem_limit: 3g
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${TAHERI_DB_ADMIN_PASSWORD:?Set a private database administrator password}
+    volumes:
+      - sql:/var/opt/mssql
+      - backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1' > /dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    networks: [home]
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+  backup:
+    image: taherishop-home-backup:1
+    container_name: taherishop-home-backup
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      SQLCMDPASSWORD: ${TAHERI_BACKUP_PASSWORD:?Set a private backup password}
+    volumes:
+      - state:/state:ro
+      - certificates:/certificates:ro
+      - backups:/backups
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+    networks: [home]
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+  web:
+    image: taherishop-home:${TAHERI_RELEASE:?Set the tested release tag}
+    container_name: taherishop-home-web
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["0.0.0.0:7443:8443"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: https://+:8443
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /certificates/server.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: ${TAHERI_CERT_PASSWORD:?Set a private certificate password}
+      ConnectionStrings__TaheriShop: ${TAHERI_DATABASE_CONNECTION:?Set the private application connection string}
+      DataProtection__KeyRingPath: /state/keys
+      Catalog__ImageStoragePath: /state/images
+      Catalog__PublicBaseUrl: https://mehdi-lab.local:7443
+      Captcha__Provider: InternalImage
+      Captcha__ForceInternalImage: "true"
+      HomeHosting__AllowedNetworks__0: 192.168.0.0/24
+      HomeHosting__AllowedNetworks__1: 172.29.65.1/32
+      HomeHosting__AllowedNetworks__2: 127.0.0.0/8
+      HomeHosting__AllowedNetworks__3: ::1/128
+      Logging__LogLevel__Default: Warning
+    volumes:
+      - certificates:/certificates:ro
+      - state:/state
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    networks: [home]
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+networks:
+  home:
+    name: taherishop-home-network
+    ipam:
+      config: [{subnet: 172.29.65.0/24}]
+volumes:
+  sql: {name: taherishop-home-sql}
+  backups: {name: taherishop-home-backups}
+  state: {name: taherishop-home-state}
+  certificates: {name: taherishop-home-certificates}
