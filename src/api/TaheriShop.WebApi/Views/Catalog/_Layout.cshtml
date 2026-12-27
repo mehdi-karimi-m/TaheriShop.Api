@@ -1,4 +1,4 @@
-@model TaheriShop.WebApi.Models.PublicCatalog
+@model TaheriShop.WebApi.Models.IPublicPage
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -12,8 +12,9 @@
 </head>
 <body>
     <header class="store-header"><a class="brand" href="/products"><span>ط</span><strong>طاهری‌شاپ<small>عطرِ یک آشنایی قدیمی</small></strong></a><a class="button secondary" href="/panel/">ورود به حساب کاربری</a></header>
+    <nav class="store-nav" aria-label="صفحات فروشگاه"><a href="/products">محصولات</a><a href="/about">درباره ما</a><a href="/contact">تماس با ما</a><a href="/perfume-guide">عطر و ادکلن</a><a href="/terms">قوانین و مقررات</a></nav>
     <main class="store-main">@RenderBody()</main>
-    <footer class="store-footer">فروشگاه عطر و ادکلن طاهری <span>همراه خوش‌حساب شما</span></footer>
+    <footer class="store-footer">فروشگاه عطر و ادکلن طاهری <nav aria-label="پیوندهای پایین صفحه"><a href="/about">درباره ما</a><a href="/contact">تماس با ما</a><a href="/terms">قوانین و مقررات</a></nav></footer>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

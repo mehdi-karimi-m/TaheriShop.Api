@@ -58,6 +58,8 @@ public sealed class PublicCatalogController(IdentityDataContext db, IConfigurati
     {
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
         var root = new XElement(ns + "urlset", new XElement(ns + "url", new XElement(ns + "loc", BaseUrl + "/products")));
+        foreach (var path in new[] { "/about", "/contact", "/perfume-guide", "/terms" })
+            root.Add(new XElement(ns + "url", new XElement(ns + "loc", BaseUrl + path)));
         foreach (var category in await db.ProductCategories.AsNoTracking().ToArrayAsync(ct))
             root.Add(new XElement(ns + "url", new XElement(ns + "loc", BaseUrl + "/categories/" + Uri.EscapeDataString(category.Slug))));
         foreach (var p in await db.Products.AsNoTracking().Where(p => p.IsPublished).ToArrayAsync(ct))
