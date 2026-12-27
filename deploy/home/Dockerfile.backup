@@ -1,0 +1,4 @@
+FROM mcr.microsoft.com/mssql/server:2025-CU2-ubuntu-24.04
+COPY --chmod=0555 backup-loop.sh /backup-loop.sh
+USER 1654:1654
+ENTRYPOINT ["/bin/bash", "/backup-loop.sh"]
