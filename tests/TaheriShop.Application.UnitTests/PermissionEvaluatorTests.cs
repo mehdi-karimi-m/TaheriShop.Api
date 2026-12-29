@@ -12,7 +12,7 @@ public class PermissionEvaluatorTests
         {
             UserPermissions.CreateInvoices, UserPermissions.RecordPayments, UserPermissions.CreateProducts,
             UserPermissions.ViewProducts, UserPermissions.EditProducts, UserPermissions.ManageCategories,
-            UserPermissions.ManagePricing, UserPermissions.ViewCustomerAccounts
+            UserPermissions.ManagePricing, UserPermissions.ViewCustomerAccounts, UserPermissions.ReviewCardReceipts
         };
 
         foreach (var permission in UserPermissions.All)
@@ -38,11 +38,13 @@ public class PermissionEvaluatorTests
         var overrides = new Dictionary<string, bool>
         {
             [UserPermissions.ManageCustomers] = true,
-            [UserPermissions.RecordPayments] = false
+            [UserPermissions.RecordPayments] = false,
+            [UserPermissions.ReviewCardReceipts] = false
         };
 
         Assert.True(PermissionEvaluator.IsGranted(UserPermissions.ManageCustomers, [UserRoles.Operator], overrides));
         Assert.False(PermissionEvaluator.IsGranted(UserPermissions.RecordPayments, [UserRoles.Operator], overrides));
+        Assert.False(PermissionEvaluator.IsGranted(UserPermissions.ReviewCardReceipts, [UserRoles.Operator], overrides));
     }
 
     [Theory]

@@ -1,3 +1,4 @@
+import { CardTransferPanel, ReceivingCards } from "./pages/CardTransfers";
 import { OnlinePayments } from "./pages/OnlinePayments";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -161,10 +162,18 @@ function Layout() {
         {user!.permissions.includes("payments.record") && (
           <NavLink to="/finance/online-payments">پرداخت‌های آنلاین</NavLink>
         )}
+        {user!.roles.includes("SuperAdmin") && (
+          <NavLink to="/admin/receiving-cards">کارت‌های مقصد واریز</NavLink>
+        )}
+        {user!.permissions.includes("card-receipts.review") && (
+          <NavLink to="/finance/card-receipts">
+            بررسی رسیدهای کارت‌به‌کارت
+          </NavLink>
+        )}
         {user!.roles.includes("Customer") && (
           <>
             <NavLink to="/my/installments">اقساط من</NavLink>
-            <NavLink to="/my/online-payments">پرداخت آنلاین</NavLink>
+            <NavLink to="/my/online-payments">پرداخت و اعلام رسید</NavLink>
           </>
         )}
         <nav>
@@ -435,6 +444,10 @@ function ApplicationRoutes() {
             element={<Installments key={formLocation.key} />}
           />
           <Route path="/my/installments" element={<Installments own />} />
+          <Route
+            path="/finance/card-receipts"
+            element={<CardTransferPanel own={false} />}
+          />
           <Route path="/my/online-payments" element={<OnlinePayments />} />
           <Route
             path="/my/online-payments/:paymentId"
@@ -482,6 +495,7 @@ function ApplicationRoutes() {
           <Route path="/customers/:customerId" element={<CustomerDetail />} />
           <Route path="/my/statement" element={<MyStatement />} />
           <Route element={<Protected admin />}>
+            <Route path="/admin/receiving-cards" element={<ReceivingCards />} />
             <Route path="/admin/users" element={<Users />} />
             <Route path="/admin/security" element={<SecurityAdmin />} />
             <Route path="/admin/audit" element={<SecurityAudit />} />

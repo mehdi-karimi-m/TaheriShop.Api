@@ -609,6 +609,132 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                     b.ToTable("AllocationReleases");
                 });
 
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.CardTransferReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<Guid>("CardId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConfirmedImageHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ConfirmedTransferKey")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DestinationBank")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DestinationHolder")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("DestinationNumber")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<long?>("DocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("DueId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ImageHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ReviewReason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TransferKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CardId");
+
+                    b.HasIndex("ConfirmedImageHash")
+                        .IsUnique()
+                        .HasFilter("[ConfirmedImageHash] IS NOT NULL");
+
+                    b.HasIndex("ConfirmedTransferKey")
+                        .IsUnique()
+                        .HasFilter("[ConfirmedTransferKey] IS NOT NULL");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("Status", "SubmittedAtUtc");
+
+                    b.ToTable("CardTransferReceipts");
+                });
+
             modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentDue", b =>
                 {
                     b.Property<Guid>("Id")
@@ -841,6 +967,61 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                     b.HasIndex("PaymentDocumentId");
 
                     b.ToTable("PaymentAllocations");
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.ReceiptEvidence", b =>
+                {
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("ReceiptId");
+
+                    b.ToTable("ReceiptEvidence");
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.ReceivingCard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Bank")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Holder")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.ToTable("ReceivingCards");
                 });
 
             modelBuilder.Entity("TaheriShop.Persistence.EF.Identity.ApplicationUser", b =>
@@ -1265,6 +1446,26 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.CardTransferReceipt", b =>
+                {
+                    b.HasOne("TaheriShop.Persistence.EF.Finance.ReceivingCard", null)
+                        .WithMany()
+                        .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Persistence.EF.Customers.CustomerRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.InstallmentDue", b =>
                 {
                     b.HasOne("TaheriShop.Persistence.EF.Finance.InstallmentPlan", null)
@@ -1349,6 +1550,15 @@ namespace TaheriShop.Persistence.EF.Identity.Migrations
                     b.HasOne("TaheriShop.Domain.Finance.FinancialDocument", null)
                         .WithMany()
                         .HasForeignKey("PaymentDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TaheriShop.Persistence.EF.Finance.ReceiptEvidence", b =>
+                {
+                    b.HasOne("TaheriShop.Persistence.EF.Finance.CardTransferReceipt", null)
+                        .WithOne()
+                        .HasForeignKey("TaheriShop.Persistence.EF.Finance.ReceiptEvidence", "ReceiptId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

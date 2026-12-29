@@ -109,6 +109,7 @@ public static class IdentityServiceCollectionExtensions
                 "Enabled PayPing payments require a private token and an HTTPS public base URL.").ValidateOnStart();
         services.AddHttpClient<TaheriShop.Application.Contract.Payments.IPaymentGateway, Payments.PayPingGateway>(client => client.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
         services.AddScoped<Payments.OnlinePaymentService>();
+        services.AddScoped<CardTransfers.CardTransferService>();
         services.AddHostedService<Payments.OnlinePaymentWorker>();
         services.AddVerificationSms(configuration);
         return services;

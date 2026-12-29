@@ -139,6 +139,7 @@ export const roleLabel = (role: string) =>
   "نقش ناشناخته";
 export const permissionLabels: Record<string, string> = {
   "invoices.create": "ثبت فاکتور",
+  "card-receipts.review": "بررسی و تأیید رسیدهای کارت‌به‌کارت",
   "payments.record": "ثبت واریزی",
   "products.create": "تعریف محصول",
   "products.edit": "ویرایش محصولات",

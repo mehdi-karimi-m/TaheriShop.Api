@@ -28,6 +28,7 @@ public sealed class OnlinePaymentService(IdentityDataContext db, FinancialPostin
                 throw new FinancialProblem("OperationIdConflict", 409);
             return replay;
         }
+        if (await db.FinancialDocuments.AnyAsync(d => d.OperationId == r.OperationId, ct) || await db.CardTransferReceipts.AnyAsync(p => p.Id == r.OperationId, ct)) throw new FinancialProblem("OperationIdConflict", 409);
         OnlinePayment payment;
         await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
         {
@@ -124,7 +125,7 @@ public sealed class OnlinePaymentService(IdentityDataContext db, FinancialPostin
         if (plan.HasValue && await db.InstallmentPlanCancellations.AnyAsync(c => c.PlanId == plan, ct)) plan = null;
         var request = new PaymentRequest(p.Id, p.CustomerId, p.VerifiedAtUtc.Value, p.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture), invoice,
             "PayPing", reference.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), "پرداخت آنلاین پی‌پینگ", null, plan, plan.HasValue ? p.DueId : null);
-        await posting.PaymentAsync(request, p.ActorId, ct, verifiedOnline: true, onPosted: doc =>
+        await posting.PaymentAsync(request, p.ActorId, ct, confirmedFunds: true, onPosted: doc =>
         { p.Status = "Completed"; p.DocumentId = doc.Id; p.ActiveCustomerId = null; p.LastError = null; });
     }
 
