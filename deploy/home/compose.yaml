@@ -60,6 +60,11 @@ services:
       DataProtection__KeyRingPath: /state/keys
       Catalog__ImageStoragePath: /state/images
       Catalog__PublicBaseUrl: https://mehdi-lab.local:7443
+      OnlinePayments__AmountUnit: ${TAHERI_PAYPING_AMOUNT_UNIT:-}
+      OnlinePayments__ReportAmountUnit: ${TAHERI_PAYPING_REPORT_AMOUNT_UNIT:-}
+      OnlinePayments__Enabled: ${TAHERI_PAYPING_ENABLED:-false}
+      OnlinePayments__AccessToken: ${TAHERI_PAYPING_TOKEN:-}
+      OnlinePayments__PublicBaseUrl: ${TAHERI_PAYPING_PUBLIC_BASE_URL:-https://taherishop.com}
       Captcha__Provider: InternalImage
       Captcha__ForceInternalImage: "true"
       HomeHosting__AllowedNetworks__0: 192.168.0.0/24

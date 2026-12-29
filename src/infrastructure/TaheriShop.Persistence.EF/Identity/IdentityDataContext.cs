@@ -35,6 +35,7 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     public DbSet<InstallmentPlanCancellation> InstallmentPlanCancellations => Set<InstallmentPlanCancellation>();
     public DbSet<InstallmentDue> InstallmentDues => Set<InstallmentDue>();
     public DbSet<InstallmentPaymentAllocation> InstallmentPaymentAllocations => Set<InstallmentPaymentAllocation>();
+    public DbSet<OnlinePayment> OnlinePayments => Set<OnlinePayment>();
     public DbSet<FinancialDocument> FinancialDocuments => Set<FinancialDocument>();
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
     public DbSet<AllocationRelease> AllocationReleases => Set<AllocationRelease>();
@@ -51,6 +52,18 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
         CustomerMapping.Configure(builder);
         CatalogMapping.Configure(builder);
         FinanceMapping.Configure(builder);
+        var online = builder.Entity<OnlinePayment>();
+        online.HasKey(p => p.Id);
+        online.Property(p => p.Target).HasMaxLength(20);
+        online.Property(p => p.Status).HasMaxLength(30);
+        online.Property(p => p.Code).HasMaxLength(100);
+        online.Property(p => p.LastError).HasMaxLength(100);
+        online.Property(p => p.Version).IsConcurrencyToken();
+        online.HasIndex(p => p.ActiveCustomerId).IsUnique().HasFilter("[ActiveCustomerId] IS NOT NULL");
+        online.HasIndex(p => p.Code).IsUnique().HasFilter("[Code] IS NOT NULL");
+        online.HasIndex(p => p.Reference).IsUnique().HasFilter("[Reference] IS NOT NULL");
+        online.HasOne<CustomerRecord>().WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        online.HasOne<FinancialDocument>().WithMany().HasForeignKey(p => p.DocumentId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<IdentityUserLogin<Guid>>().Property(login => login.LoginProvider).HasMaxLength(128);
         builder.Entity<IdentityUserLogin<Guid>>().Property(login => login.ProviderKey).HasMaxLength(128);
         builder.Entity<IdentityUserToken<Guid>>().Property(token => token.LoginProvider).HasMaxLength(128);
@@ -92,6 +105,8 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     private void ProtectFinancialHistory()
     {
         ChangeTracker.DetectChanges();
+        foreach (var entry in ChangeTracker.Entries<OnlinePayment>().Where(e => e.State is EntityState.Added or EntityState.Modified))
+            entry.Entity.Version = Guid.NewGuid();
         if (ChangeTracker.Entries().Any(entry => entry.Entity is FinancialDocument or PaymentAllocation or AllocationRelease or InstallmentPlan or InstallmentDue or InstallmentPlanCancellation or InstallmentPaymentAllocation &&
             entry.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Posted documents and allocation history are immutable.");
