@@ -25,6 +25,9 @@ async function setup(page: Page, enabled = true, pending = false) {
           mobileNumber: "+989120000000",
         },
       });
+    if (path === "/my/card-receipts")
+      return route.fulfill({ json: { items: [], totalCount: 0 } });
+    if (path === "/my/receiving-cards") return route.fulfill({ json: [] });
     if (path === "/auth/antiforgery")
       return route.fulfill({ json: { token: "synthetic" } });
     if (path === "/my/online-payments" && r.method() === "POST") {

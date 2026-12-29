@@ -1,3 +1,4 @@
+import { CardTransferPanel } from "./CardTransfers";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, api, message } from "../api";
@@ -137,9 +138,10 @@ export function OnlinePayments({ own = true }: { own?: boolean }) {
   return (
     <>
       <SectionTitle
-        title={own ? "پرداخت آنلاین حساب" : "پیگیری پرداخت‌های آنلاین"}
+        title={own ? "پرداخت حساب و اعلام رسید" : "پیگیری پرداخت‌های آنلاین"}
         description="پرداخت با پی‌پینگ؛ تمام مبالغ به ریال و کارمزد بر عهده فروشگاه است."
       />
+      {own && <CardTransferPanel />}
       {error && <Notice>{error}</Notice>}
       {!enabled && (
         <Notice kind="info">

@@ -23,6 +23,25 @@ export class ApiError extends Error {
   }
 }
 const identityErrors: Record<string, string> = {
+  InvalidReceivingCard: "شماره کارت، نام صاحب حساب و بانک را بررسی کنید.",
+  DuplicateReceivingCard: "این شماره کارت قبلاً معرفی شده است.",
+  ReceivingCardNotFound:
+    "کارت مقصد فعال پیدا نشد؛ فهرست کارت‌ها را بازخوانی کنید.",
+  ReceivingCardChanged:
+    "مشخصات کارت هم‌زمان تغییر کرده است؛ فهرست را بازخوانی کنید.",
+  InvalidCardReceipt:
+    "مبلغ، تاریخ، شماره پیگیری و مقصد رسید را بررسی کنید؛ تاریخ آینده مجاز نیست.",
+  InvalidReceiptImage:
+    "تصویر رسید باید JPEG، PNG یا WebP و حداکثر پنج مگابایت باشد.",
+  DuplicateCardReceipt:
+    "این رسید یا مشخصات واریز قبلاً اعلام یا تأیید شده است؛ از ثبت دوباره خودداری کنید.",
+  CardReceiptNotFound: "رسید پیدا نشد.",
+  CardReceiptAlreadyReviewed:
+    "این رسید قبلاً تعیین تکلیف شده است؛ فهرست را بازخوانی کنید.",
+  ReceiptConfirmationRequired:
+    "برای تأیید، دریافت بانکی را بررسی و تأیید کنید؛ برای رد، دلیل بنویسید.",
+  CardReceiptConflict:
+    "بررسی یا ثبت هم‌زمان انجام شده است؛ نتیجه رسید را بازخوانی کنید.",
   GatewayAmountNotRepresentable:
     "مبلغ ریالی با واحد صحیح درگاه قابل ارسال نیست؛ مبلغ را بدون گردکردن با فروشگاه بررسی کنید.",
   OnlinePaymentsDisabled: "درگاه آنلاین هنوز فعال نیست.",
@@ -137,6 +156,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json();
 }
 export const api = {
+  async form<T = void>(path: string, body: FormData): Promise<T> {
+    const { token } = await request<{ token: string }>("/auth/antiforgery");
+    return request<T>(path, {
+      method: "POST",
+      headers: { "X-CSRF-TOKEN": token },
+      body,
+    });
+  },
   async upload<T>(path: string, file: File): Promise<T> {
     const { token } = await request<{ token: string }>("/auth/antiforgery");
     const body = new FormData();

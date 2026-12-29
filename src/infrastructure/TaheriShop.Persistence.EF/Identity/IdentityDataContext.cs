@@ -35,6 +35,9 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     public DbSet<InstallmentPlanCancellation> InstallmentPlanCancellations => Set<InstallmentPlanCancellation>();
     public DbSet<InstallmentDue> InstallmentDues => Set<InstallmentDue>();
     public DbSet<InstallmentPaymentAllocation> InstallmentPaymentAllocations => Set<InstallmentPaymentAllocation>();
+    public DbSet<ReceivingCard> ReceivingCards => Set<ReceivingCard>();
+    public DbSet<CardTransferReceipt> CardTransferReceipts => Set<CardTransferReceipt>();
+    public DbSet<ReceiptEvidence> ReceiptEvidence => Set<ReceiptEvidence>();
     public DbSet<OnlinePayment> OnlinePayments => Set<OnlinePayment>();
     public DbSet<FinancialDocument> FinancialDocuments => Set<FinancialDocument>();
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
@@ -52,6 +55,30 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
         CustomerMapping.Configure(builder);
         CatalogMapping.Configure(builder);
         FinanceMapping.Configure(builder);
+        var card = builder.Entity<ReceivingCard>();
+        card.HasKey(c => c.Id);
+        card.Property(c => c.Number).HasMaxLength(16); card.HasIndex(c => c.Number).IsUnique();
+        card.Property(c => c.Holder).HasMaxLength(200); card.Property(c => c.Bank).HasMaxLength(100);
+        card.Property(c => c.Version).IsConcurrencyToken();
+        var receipt = builder.Entity<CardTransferReceipt>();
+        receipt.HasKey(p => p.Id);
+        receipt.Property(p => p.Amount).HasPrecision(28, 8);
+        receipt.Property(p => p.DestinationNumber).HasMaxLength(16);
+        receipt.Property(p => p.DestinationHolder).HasMaxLength(200); receipt.Property(p => p.DestinationBank).HasMaxLength(100);
+        receipt.Property(p => p.Target).HasMaxLength(20); receipt.Property(p => p.Status).HasMaxLength(20);
+        receipt.Property(p => p.Reference).HasMaxLength(100); receipt.Property(p => p.TransferKey).HasMaxLength(160);
+        receipt.Property(p => p.ImageHash).HasMaxLength(64); receipt.Property(p => p.Notes).HasMaxLength(1000);
+        receipt.Property(p => p.ReviewReason).HasMaxLength(1000); receipt.Property(p => p.Version).IsConcurrencyToken();
+        receipt.Property(p => p.ConfirmedTransferKey).HasMaxLength(160); receipt.Property(p => p.ConfirmedImageHash).HasMaxLength(64);
+        receipt.HasIndex(p => p.ConfirmedTransferKey).IsUnique().HasFilter("[ConfirmedTransferKey] IS NOT NULL");
+        receipt.HasIndex(p => p.ConfirmedImageHash).IsUnique().HasFilter("[ConfirmedImageHash] IS NOT NULL");
+        receipt.HasIndex(p => new { p.Status, p.SubmittedAtUtc });
+        receipt.HasOne<CustomerRecord>().WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        receipt.HasOne<ReceivingCard>().WithMany().HasForeignKey(p => p.CardId).OnDelete(DeleteBehavior.Restrict);
+        receipt.HasOne<FinancialDocument>().WithMany().HasForeignKey(p => p.DocumentId).OnDelete(DeleteBehavior.Restrict);
+        var evidence = builder.Entity<ReceiptEvidence>();
+        evidence.HasKey(e => e.ReceiptId); evidence.Property(e => e.ContentType).HasMaxLength(30);
+        evidence.HasOne<CardTransferReceipt>().WithOne().HasForeignKey<ReceiptEvidence>(e => e.ReceiptId).OnDelete(DeleteBehavior.Restrict);
         var online = builder.Entity<OnlinePayment>();
         online.HasKey(p => p.Id);
         online.Property(p => p.Target).HasMaxLength(20);
@@ -105,6 +132,16 @@ public sealed class IdentityDataContext(DbContextOptions<IdentityDataContext> op
     private void ProtectFinancialHistory()
     {
         ChangeTracker.DetectChanges();
+        foreach (var entry in ChangeTracker.Entries<ReceivingCard>().Where(e => e.State is EntityState.Added or EntityState.Modified)) entry.Entity.Version = Guid.NewGuid();
+        foreach (var entry in ChangeTracker.Entries<CardTransferReceipt>())
+        {
+            if (entry.State == EntityState.Deleted || entry.State == EntityState.Modified &&
+                (entry.Property(p => p.Status).OriginalValue != "Pending" || entry.Properties.Any(p => p.IsModified && p.Metadata.Name is not ("Status" or "DocumentId" or "ReviewedBy" or "ReviewedAtUtc" or "ReviewReason" or "ConfirmedTransferKey" or "ConfirmedImageHash" or "Version"))))
+                throw new InvalidOperationException("Receipt evidence and reviewed history cannot be changed.");
+            if (entry.State is EntityState.Added or EntityState.Modified) entry.Entity.Version = Guid.NewGuid();
+        }
+        if (ChangeTracker.Entries<ReceiptEvidence>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Submitted receipt images are immutable.");
         foreach (var entry in ChangeTracker.Entries<OnlinePayment>().Where(e => e.State is EntityState.Added or EntityState.Modified))
             entry.Entity.Version = Guid.NewGuid();
         if (ChangeTracker.Entries().Any(entry => entry.Entity is FinancialDocument or PaymentAllocation or AllocationRelease or InstallmentPlan or InstallmentDue or InstallmentPlanCancellation or InstallmentPaymentAllocation &&
