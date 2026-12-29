@@ -103,6 +103,13 @@ public static class IdentityServiceCollectionExtensions
                 "Captcha:MinimumScore must be between zero and one.").ValidateOnStart();
         services.AddHttpClient<GoogleCaptchaVerifier>(client => client.Timeout = TimeSpan.FromSeconds(10)).RemoveAllLoggers();
         services.AddScoped<CaptchaService>();
+        services.AddOptions<Payments.OnlinePaymentOptions>().Bind(configuration.GetSection("OnlinePayments"))
+            .Validate(o => !o.Enabled || (o.Provider == "PayPing" && o.AmountUnit is "Rial" or "Toman" && o.ReportAmountUnit is "Rial" or "Toman" && !string.IsNullOrWhiteSpace(o.AccessToken) &&
+                Uri.TryCreate(o.PublicBaseUrl, UriKind.Absolute, out var u) && u.Scheme == "https" && string.IsNullOrEmpty(u.Query) && string.IsNullOrEmpty(u.Fragment)),
+                "Enabled PayPing payments require a private token and an HTTPS public base URL.").ValidateOnStart();
+        services.AddHttpClient<TaheriShop.Application.Contract.Payments.IPaymentGateway, Payments.PayPingGateway>(client => client.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
+        services.AddScoped<Payments.OnlinePaymentService>();
+        services.AddHostedService<Payments.OnlinePaymentWorker>();
         services.AddVerificationSms(configuration);
         return services;
     }

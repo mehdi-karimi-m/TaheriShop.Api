@@ -105,12 +105,12 @@ public sealed partial class FinancialPostingService(IdentityDataContext db, Time
                 r.OccurredAtUtc, clock.GetUtcNow().UtcDateTime, actor, r.Reason, Serialize(new { invoice = preview.Snapshot, customer = profile }), replacesDocumentId: r.ReplacesDocumentId);
         }, null, ct);
 
-    public Task<PostedDocumentResult> PaymentAsync(PaymentRequest r, Guid actor, CancellationToken ct)
+    public Task<PostedDocumentResult> PaymentAsync(PaymentRequest r, Guid actor, CancellationToken ct, bool verifiedOnline = false, Action<FinancialDocument>? onPosted = null)
     {
         long? invoiceId = null; decimal allocated = 0;
         return ExecuteAsync("Payment", r.OperationId, r.CustomerId, r.OccurredAtUtc, r, actor, async account =>
         {
-            await ValidatePlanPaymentAsync(r, ct);
+            if (!verifiedOnline || r.InstallmentPlanId.HasValue) await ValidatePlanPaymentAsync(r, ct);
             var amount = Amount(r.Amount); if (amount <= 0) throw new FinancialProblem("InvalidRialAmount");
             await ValidateReplacement(r.ReplacesDocumentId, r.CustomerId, FinancialDocumentKind.Payment, ct);
             if (r.InvoiceId.HasValue)
@@ -129,6 +129,7 @@ public sealed partial class FinancialPostingService(IdentityDataContext db, Time
         {
             if (invoiceId.HasValue && allocated > 0) db.PaymentAllocations.Add(new PaymentAllocation { PaymentDocumentId = doc.Id, InvoiceDocumentId = invoiceId.Value, Amount = allocated });
             await AllocateInstallmentsAsync(r, doc, ct);
+            onPosted?.Invoke(doc);
         }, ct);
     }
     public Task<PostedDocumentResult> AdjustmentAsync(AdjustmentRequest r, Guid actor, CancellationToken ct) => ExecuteAsync(

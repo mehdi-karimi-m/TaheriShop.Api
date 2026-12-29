@@ -1,3 +1,4 @@
+import { OnlinePayments } from "./pages/OnlinePayments";
 import { useEffect, useRef, useState } from "react";
 import {
   BrowserRouter,
@@ -157,8 +158,14 @@ function Layout() {
           </button>
         </div>
         <p className="nav-caption">فضای کار شما</p>
+        {user!.permissions.includes("payments.record") && (
+          <NavLink to="/finance/online-payments">پرداخت‌های آنلاین</NavLink>
+        )}
         {user!.roles.includes("Customer") && (
-          <NavLink to="/my/installments">اقساط من</NavLink>
+          <>
+            <NavLink to="/my/installments">اقساط من</NavLink>
+            <NavLink to="/my/online-payments">پرداخت آنلاین</NavLink>
+          </>
         )}
         <nav>
           <NavLink to="/account">
@@ -428,6 +435,15 @@ function ApplicationRoutes() {
             element={<Installments key={formLocation.key} />}
           />
           <Route path="/my/installments" element={<Installments own />} />
+          <Route path="/my/online-payments" element={<OnlinePayments />} />
+          <Route
+            path="/my/online-payments/:paymentId"
+            element={<OnlinePayments />}
+          />
+          <Route
+            path="/finance/online-payments"
+            element={<OnlinePayments own={false} />}
+          />
           <Route
             path="/finance/invoices/new"
             element={<NewInvoice key={formLocation.key} />}

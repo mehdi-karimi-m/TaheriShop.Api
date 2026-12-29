@@ -23,6 +23,18 @@ export class ApiError extends Error {
   }
 }
 const identityErrors: Record<string, string> = {
+  GatewayAmountNotRepresentable:
+    "مبلغ ریالی با واحد صحیح درگاه قابل ارسال نیست؛ مبلغ را بدون گردکردن با فروشگاه بررسی کنید.",
+  OnlinePaymentsDisabled: "درگاه آنلاین هنوز فعال نیست.",
+  InvalidOnlinePayment: "مقصد پرداخت یا شناسه درخواست معتبر نیست.",
+  OnlineAmountOutsideDebt:
+    "مبلغ باید ریال صحیح، مثبت، حداکثر برابر بدهی و در محدوده مجاز درگاه باشد.",
+  OnlinePaymentPending:
+    "پرداخت باز یا در حال بررسی دارید؛ نتیجه همان پرداخت را پیگیری کنید.",
+  OnlinePaymentNeedsReview:
+    "این پرداخت نیازمند بررسی مدیر فروشگاه است؛ پرداخت را تکرار نکنید.",
+  GatewayVerificationMismatch:
+    "اطلاعات درگاه با درخواست منطبق نیست؛ برای پیگیری با فروشگاه تماس بگیرید.",
   OperationIdConflict:
     "شناسه این درخواست قبلاً با اطلاعات متفاوت استفاده شده است؛ نتیجه ثبت قبلی را بررسی کنید.",
   OperationIdRequired: "شناسه ثبت معتبر نیست؛ صفحه را بازخوانی کنید.",

@@ -30,6 +30,7 @@ public sealed class AuthenticationFactory : WebApplicationFactory<Program>
     public Guid CustomerId { get; private set; }
     public Guid OperatorId { get; private set; }
     public string? StaticRoot { get; init; }
+    public Action<IServiceCollection>? ExtraServices { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -56,6 +57,7 @@ public sealed class AuthenticationFactory : WebApplicationFactory<Program>
             services.Configure<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme, options => options.TimeProvider = Clock);
             services.AddHttpClient<GoogleCaptchaVerifier>().ConfigurePrimaryHttpMessageHandler(() => new FakeGoogleHandler(this));
             services.AddLogging(logging => logging.ClearProviders());
+            ExtraServices?.Invoke(services);
         });
     }
 
